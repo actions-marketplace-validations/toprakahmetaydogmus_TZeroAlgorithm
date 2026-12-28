@@ -1,15 +1,31 @@
 name: Publish to npm
 
-on:
-  workflow_dispatch:
+concurrency:
+  group: npm-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+'on':
   push:
     tags:
       - 'v*'
+      - 'v[0-9]*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Verify the version already submitted to npm without publishing again'
+        type: boolean
+        default: false
 
 jobs:
   npm-publish:
     name: Publish tzero-mcp to npm
     runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
 
@@ -18,20 +34,49 @@ jobs:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Ensure npm supports Trusted Publishing (OIDC)
+        run: npm install -g npm@latest
+
       - name: Publish package to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN_INPUT: ${{ secrets.NPM_TOKEN }}
+          VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "NPM_TOKEN secret is not set. Skipping npm publish."
-            exit 0
-          fi
-          cd installers/npm
+          stage="$RUNNER_TEMP/tzero-npm-publish"
+          python3 scripts/stage_npm_package.py "$stage"
+          cd "$stage"
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          REMOTE_VERSION=$(npm view tzero-mcp version 2>/dev/null || echo "0.0.0")
-          if [ "$PACKAGE_VERSION" = "$REMOTE_VERSION" ]; then
-            echo "Version $PACKAGE_VERSION is already published on npm. Skipping."
+          package_spec="tzero-mcp@$PACKAGE_VERSION"
+          tarball="https://registry.npmjs.org/tzero-mcp/-/tzero-mcp-$PACKAGE_VERSION.tgz"
+          public_version() {
+            npm view "$package_spec" version --prefer-online --fetch-retries=0 --fetch-timeout=8000 2>/dev/null || true
+          }
+
+          if [ "$VERIFY_ONLY" = "true" ]; then
+            echo "Verification-only run for $PACKAGE_VERSION."
+          elif [ "$(public_version)" = "$PACKAGE_VERSION" ]; then
+            echo "Version $PACKAGE_VERSION exists on npm. Checking its tarball."
+          elif [ -n "$NPM_TOKEN_INPUT" ]; then
+            echo "Publishing to npm registry using NPM_TOKEN..."
+            NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --access public --ignore-scripts || exit 1
+          elif [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+            echo "Publishing to npm registry using GitHub Trusted Publishing (OIDC)..."
+            npm publish --provenance --access public --ignore-scripts || exit 1
           else
-            npm publish --access public
+            echo "::error::Neither NPM_TOKEN nor GitHub OIDC Trusted Publishing is available."
+            exit 1
           fi
 
+          for attempt in $(seq 1 36); do
+            if [ "$(public_version)" = "$PACKAGE_VERSION" ] &&
+               curl --silent --fail --head --max-time 8 "$tarball" > /dev/null; then
+              echo "Verified npm version $PACKAGE_VERSION and public tarball."
+              exit 0
+            fi
+            if [ "$attempt" -lt 36 ]; then
+              echo "Waiting for npm's public registry (attempt $attempt/36)."
+              sleep 10
+            fi
+          done
+          echo "::error::Published version $PACKAGE_VERSION could not be verified in the public registry."
+          exit 1

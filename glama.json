@@ -2,17 +2,25 @@
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "name": "tzero-mcp",
   "displayName": "T-Zero AST Context Engine",
-  "version": "10.8.0",
-  "description": "High-performance AST codebase context engine and MCP server suite for Claude, Cursor, and AI coding agents. Reduces prompt context tokens by up to 94.9% with deterministic AST signature pruning and 100% Zero-Leak security.",
+  "version": "12.4.7",
+  "description": "High-performance AST codebase context engine and MCP server suite for Claude, Cursor, and AI coding agents. Reduces prompt context tokens by up to 94.5% with deterministic AST signature pruning and 100% Zero-Leak security.",
   "repository": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
+  "command": "tzero-mcp",
+  "args": [
+    "--stdio"
+  ],
   "maintainers": [
     "toprakahmetaydogmus"
   ],
   "categories": [
     "code-analysis",
     "developer-tools",
-    "rag-systems"
+    "rag-systems",
+    "security",
+    "memory",
+    "documentation",
+    "vector-database"
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "homepage": "https://tzero-indol.vercel.app"
 }

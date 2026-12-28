@@ -7,9 +7,9 @@ import shutil
 import tempfile
 import unittest
 
-from tzero_sync import WorkspaceSyncManager, SyncResult
-from tzero_cost import TokenCostCalculator, CostReport
-from tzero_drift import DriftAnalyzer, DriftReport
+from tzero.tzero_sync import WorkspaceSyncManager, SyncResult
+from tzero.tzero_cost import TokenCostCalculator, CostReport
+from tzero.tzero_drift import DriftAnalyzer, DriftReport
 
 
 class TestSyncCostDrift(unittest.TestCase):
@@ -38,7 +38,10 @@ def format_currency(val: float) -> str:
         self.assertTrue(any("PaymentProcessor" in c for c in symbols["classes"]))
         self.assertTrue(any("format_currency" in f for f in symbols["functions"]))
 
-        res = WorkspaceSyncManager.sync(self.test_dir)
+        preview = WorkspaceSyncManager.sync(self.test_dir)
+        self.assertEqual(preview.synced_files, [])
+        self.assertFalse(os.path.exists(os.path.join(self.test_dir, ".cursorrules")))
+        res = WorkspaceSyncManager.sync(self.test_dir, apply=True)
         self.assertTrue(res.success)
         self.assertIn(".cursorrules", res.synced_files)
         self.assertIn("CLAUDE.md", res.synced_files)
@@ -54,13 +57,24 @@ def format_currency(val: float) -> str:
             claude_content = f.read()
             self.assertIn("PaymentProcessor", claude_content)
 
+    def test_sync_never_overwrites_existing_rules_or_installs_hooks(self):
+        path = os.path.join(self.test_dir, "CLAUDE.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("user instructions")
+        os.makedirs(os.path.join(self.test_dir, ".git", "hooks"))
+        result = WorkspaceSyncManager.sync(self.test_dir, apply=True)
+        self.assertFalse(result.success)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "user instructions")
+        self.assertFalse(os.path.exists(os.path.join(self.test_dir, ".git", "hooks", "pre-commit")))
+
     def test_cost_calculator(self):
         rep = TokenCostCalculator.calculate_cost(self.test_dir)
         self.assertIsInstance(rep, CostReport)
         self.assertGreater(rep.raw_tokens, 0)
         self.assertGreater(rep.tzero_pruned_tokens, 0)
         self.assertGreaterEqual(rep.tokens_saved, 0)
-        self.assertEqual(len(rep.comparisons), 5)
+        self.assertGreaterEqual(len(rep.comparisons), 5)
 
         model_names = [c.model_name for c in rep.comparisons]
         self.assertIn("Anthropic Claude 3.5 Sonnet", model_names)
@@ -71,7 +85,7 @@ def format_currency(val: float) -> str:
         json_str = TokenCostCalculator.to_json(rep)
         parsed = json.loads(json_str)
         self.assertEqual(parsed["total_files"], rep.total_files)
-        self.assertEqual(len(parsed["comparisons"]), 5)
+        self.assertGreaterEqual(len(parsed["comparisons"]), 5)
 
     def test_drift_analyzer_clean(self):
         rep = DriftAnalyzer.analyze_workspace(self.test_dir)

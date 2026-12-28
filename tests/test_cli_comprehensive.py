@@ -7,8 +7,12 @@ import unittest
 import subprocess
 import tempfile
 import shutil
+import tomllib
+from unittest.mock import patch
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+with open(os.path.join(ROOT_DIR, "pyproject.toml"), "rb") as manifest:
+    PACKAGE_VERSION = tomllib.load(manifest)["project"]["version"]
 
 
 class TestComprehensiveCLI(unittest.TestCase):
@@ -19,7 +23,7 @@ class TestComprehensiveCLI(unittest.TestCase):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _run_cli(self, args):
-        cmd = [sys.executable, os.path.join(ROOT_DIR, "tzero_v3.py")] + args
+        cmd = [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py")] + args
         return subprocess.run(
             cmd,
             cwd=ROOT_DIR,
@@ -33,7 +37,7 @@ class TestComprehensiveCLI(unittest.TestCase):
         res = self._run_cli(["--version"])
         self.assertEqual(res.returncode, 0)
         self.assertIn("4.1.0", res.stdout)
-        self.assertIn("10.", res.stdout)
+        self.assertIn(f"v{PACKAGE_VERSION} ", res.stdout)
 
     def test_cli_info(self):
         res = self._run_cli(["--info"])
@@ -89,6 +93,41 @@ class TestComprehensiveCLI(unittest.TestCase):
             content = f.read()
         self.assertIn("T-Zero Context Tree", content)
 
+    def test_cli_dry_run_protects_existing_readme(self):
+        readme = os.path.join(self.temp_dir, "README.md")
+        with open(readme, "w", encoding="utf-8") as f:
+            f.write("project-owned README\n")
+
+        res = self._run_cli(["--dry-run", "--dir", self.temp_dir])
+
+        self.assertEqual(res.returncode, 0)
+        with open(readme, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "project-owned README\n")
+        self.assertTrue(os.path.exists(os.path.join(self.temp_dir, "TZERO_CONTEXT.md")))
+
+    def test_guided_cli_passes_target_dir_and_protects_readme(self):
+        readme = os.path.join(self.temp_dir, "README.md")
+        with open(readme, "w", encoding="utf-8") as f:
+            f.write("project-owned README\n")
+
+        from tzero import tzero_v3
+
+        with patch.object(tzero_v3, "run_dry_run_cli") as dry_run, \
+             patch.object(tzero_v3, "_config_mgr") as config, \
+             patch.object(tzero_v3, "CodebaseScanner") as scanner, \
+             patch("builtins.input", return_value="2"), \
+             patch.object(sys, "argv", ["tzero_v3.py", "--cli", "--dir", self.temp_dir]):
+            config.get_profile.return_value = {"provider": "NVIDIA NIM"}
+            config.get_credential.return_value = None
+            scanner.return_value.scan_directory.return_value = ([], {}, {})
+            tzero_v3.main()
+
+        dry_run.assert_called_once_with(
+            os.path.abspath(self.temp_dir),
+            os.path.join(os.path.abspath(self.temp_dir), "TZERO_CONTEXT.md"),
+            force=True,
+        )
+
     def test_cli_export_agents(self):
         out_file = os.path.join(self.temp_dir, "agents_test.md")
         res = self._run_cli(["--export-agents", out_file, "--dir", "."])
@@ -132,8 +171,17 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.temp_dir, ".clinerules")))
 
     def test_cli_enforce_boundaries(self):
+        from tests._pro_test_helper import with_test_pro_env
         rules_path = os.path.join(ROOT_DIR, "tzero.rules.json")
-        res = self._run_cli(["--enforce-boundaries", rules_path, "--dir", "."])
+        res = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--enforce-boundaries", rules_path, "--dir", "."],
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=with_test_pro_env(),
+        )
         self.assertEqual(res.returncode, 0)
         self.assertIn("[ARCH PASS]", res.stdout)
 
@@ -157,7 +205,16 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertIn("T-Zero Autonomous PR Architecture & Security Report", res.stdout)
 
     def test_cli_neural_cortex(self):
-        res = self._run_cli(["--neural"])
+        from tests._pro_test_helper import with_test_pro_env
+        res = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--neural"],
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=with_test_pro_env(),
+        )
         self.assertEqual(res.returncode, 0)
         self.assertIn("T-ZERO NEURAL CORTEX & AGENT-OS", res.stdout)
         self.assertIn("105 modular capabilities registered", res.stdout)
@@ -170,11 +227,19 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertIn("CAP-001", res.stdout)
 
     def test_cli_hallucination_check(self):
-        res_pass = self._run_cli(["--hallucination-check", "import math; x = math.sqrt(25)"])
+        from tests._pro_test_helper import with_test_pro_env
+        pro_env = with_test_pro_env()
+        res_pass = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--hallucination-check", "import math; x = math.sqrt(25)"],
+            cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", env=pro_env,
+        )
         self.assertEqual(res_pass.returncode, 0)
         self.assertIn("REALITY-LOCK PASS", res_pass.stdout)
 
-        res_fail = self._run_cli(["--hallucination-check", "import math; x = math.non_existent_fake_method()"])
+        res_fail = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--hallucination-check", "import math; x = math.non_existent_fake_method()"],
+            cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", env=pro_env,
+        )
         self.assertEqual(res_fail.returncode, 1)
         self.assertIn("HALLUCINATION DETECTED", res_fail.stdout)
  

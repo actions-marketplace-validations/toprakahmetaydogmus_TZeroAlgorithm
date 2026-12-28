@@ -7,7 +7,7 @@ const pkg = require("../package.json");
 
 test("package.json metadata integrity", () => {
   assert.strictEqual(pkg.name, "tzero-mcp");
-  assert.strictEqual(pkg.license, "MIT");
+  assert.strictEqual(pkg.license, "AGPL-3.0-only");
   assert.strictEqual(typeof pkg.version, "string");
   assert.strictEqual(pkg.bin["tzero"], "bin/tzero.js");
   assert.strictEqual(pkg.bin["tzero-mcp"], "bin/tzero-mcp.js");
@@ -25,9 +25,21 @@ test("tzero package exports correct properties", () => {
 test("tzero core python files exist in srcDir", () => {
   assert.strictEqual(fs.existsSync(tzero.mcpServer), true);
   assert.strictEqual(fs.existsSync(tzero.cli), true);
-  const coreFiles = ["tzero_v3.py", "tzero_mcp.py", "tzero_security.py", "tzero_deps.py", "tzero_polyglot.py"];
+  const coreFiles = [
+    "tzero_v3.py",
+    "tzero_mcp.py",
+    "tzero_security.py",
+    "tzero_deps.py",
+    "tzero_polyglot.py",
+    "tzero_arch_test.py",
+    "tzero_budget.py",
+    "tzero_contracts.py",
+    "tzero_debt.py",
+    "tzero_golden.py",
+    "tzero_mutation.py"
+  ];
   for (const f of coreFiles) {
-    assert.strictEqual(fs.existsSync(path.join(tzero.srcDir, f)), true, `Expected ${f} to exist`);
+    assert.strictEqual(fs.existsSync(path.join(tzero.srcDir, "tzero", f)), true, `Expected ${f} to exist`);
   }
 });
 

@@ -4,7 +4,7 @@
 import json
 import os
 import unittest
-from tzero_golden import ASTGoldenRegressionEngine, GoldenBaseline
+from tzero.tzero_golden import ASTGoldenRegressionEngine, GoldenBaseline
 
 
 class TestASTGoldenRegressionEngine(unittest.TestCase):
@@ -42,7 +42,7 @@ class DatabaseClient:
             with open(out_p, "r", encoding="utf-8") as f:
                 data = json.load(f)
             self.assertIn("symbols", data)
-            self.assertEqual(data["version"], "10.9.0")
+            self.assertEqual(data["version"], "12.4.7")
         finally:
             if os.path.exists(tmp_golden):
                 os.remove(tmp_golden)
@@ -71,3 +71,4 @@ class DatabaseClient:
 
 if __name__ == "__main__":
     unittest.main()
+

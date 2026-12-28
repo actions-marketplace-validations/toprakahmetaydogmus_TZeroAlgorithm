@@ -2,27 +2,30 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.toprakahmetaydogmus/tzero",
   "title": "T-Zero AST Context Engine & Token Reducer",
-  "description": "Deterministic AST context compressor, 95% token reducer, and 20-tool Model Context Protocol (MCP) server for Cursor, Claude Desktop, Antigravity, Windsurf, and Copilot.",
+  "description": "Deterministic AST context compressor & 95% token reducer MCP server for AI coding assistants.",
   "repository": {
     "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
     "source": "github"
   },
-  "version": "10.7.0",
+  "websiteUrl": "https://tzero-indol.vercel.app",
+  "version": "12.4.7",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "tzero-mcp",
-      "version": "10.7.0",
+      "version": "12.4.7",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "npm",
+      "identifier": "tzero-mcp",
+      "version": "12.4.7",
+      "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       }
     }
-  ],
-  "remotes": [
-    {
-      "type": "streamable-http",
-      "url": "https://tzero-indol.vercel.app/api/mcp"
-    }
   ]
 }
-

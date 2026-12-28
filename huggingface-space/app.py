@@ -1,5 +1,5 @@
 """
-T-ZERO ALGORITHM v10.6.0: ENTERPRISE AI CONTEXT ARCHITECT & CODEBASE INTELLIGENCE PLATFORM
+T-ZERO ALGORITHM v12.4.7: ENTERPRISE AI CONTEXT ARCHITECT & CODEBASE INTELLIGENCE PLATFORM
 ==========================================================================================
 Eliminate up to 95% of prompt tokens when feeding large codebases into LLMs.
 100% Zero-Leak Security, Pre-Flight Reality-Lock, Blast Radius Impact, and Autonomous Doctor.
@@ -10,14 +10,9 @@ Official Repositories:
 - Doctor: https://github.com/toprakahmetaydogmus/tzero-pc-fixer
 """
 
-import os
-import sys
-import time
 import ast
-import re
-import math
-from typing import Dict, List, Any, Tuple, Optional
-from dataclasses import dataclass, field, asdict
+import time
+from typing import Dict, List, Any, Tuple
 
 import gradio as gr
 
@@ -30,19 +25,19 @@ except ImportError:
 
 # Import T-Zero Core Engines
 try:
-    from tzero_features import ZeroHallucinationGuard, ChangeImpactAnalyzer
+    from tzero.tzero_features import ZeroHallucinationGuard, ChangeImpactAnalyzer
 except ImportError:
     ZeroHallucinationGuard = None
     ChangeImpactAnalyzer = None
 
 try:
-    from tzero_security import ZeroLeakEngine, SecurityQualityAuditor
+    from tzero.tzero_security import ZeroLeakEngine, SecurityQualityAuditor
 except ImportError:
     ZeroLeakEngine = None
     SecurityQualityAuditor = None
 
 try:
-    from tzero_pc_fixer import ASTSyntaxHealer, CodeSmellsHealer
+    from tzero.tzero_pc_fixer import ASTSyntaxHealer, CodeSmellsHealer
 except ImportError:
     ASTSyntaxHealer = None
     CodeSmellsHealer = None
@@ -67,10 +62,10 @@ except ImportError:
 # ==================================================================================================
 # APPLICATION CONFIGURATION & METADATA
 # ==================================================================================================
-APP_VERSION = "10.6.0"
+APP_VERSION = "12.4.7"
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
 DOCTOR_REPO_URL = "https://github.com/toprakahmetaydogmus/tzero-pc-fixer"
-VERCEL_URL = "https://tzero-benchmark.vercel.app"
+VERCEL_URL = "https://tzero-indol.vercel.app"
 SPACE_URL = "https://huggingface.co/spaces/toprakke4/tzero-token-reducer"
 
 MODEL_PRICING = {
@@ -270,7 +265,7 @@ PRESET_GUARD_HALLUCINATED = '''# AI-GENERATED PROPOSAL (CONTAINS CRITICAL HALLUC
 # Notice: Ghost imports, non-existent methods, and parameter mismatch
 
 import quantum_distributed_db  # Ghost package (not installed or in stdlib)
-from tzero_security import non_existent_vault_decrypt  # Phantom symbol
+from tzero.tzero_security import non_existent_vault_decrypt  # Phantom symbol
 from math import calculate_hypot_3d  # Phantom function in math module
 
 def deploy_cluster(cluster_id: str, replica_count: int):
@@ -286,7 +281,7 @@ PRESET_GUARD_VALID = '''# GROUNDED PROPOSAL (VERIFIED AGAINST REAL AST INTERFACE
 
 import os
 import json
-from tzero_security import ZeroLeakEngine
+from tzero.tzero_security import ZeroLeakEngine
 
 def inspect_system_credentials(target_dir: str):
     findings = ZeroLeakEngine.scan_workspace(target_dir)
@@ -355,7 +350,6 @@ class ASTContextArchitect:
             except Exception:
                 pass
         # Fallback estimation
-        words = len(text.split())
         chars = len(text)
         return max(1, int(chars / 3.7))
 
@@ -852,7 +846,7 @@ def build_tzero_gradio_app() -> gr.Blocks:
                     Pure Python AST analysis, 100% Zero-Leak offline security, pre-flight reality lock, and change blast radius.
                 </p>
                 <p style="font-size: 13px; color: #fbbf24; margin-top: 6px; font-weight: 600;">
-                    ⭐ Built by Toprak Ahmet Aydoğmuş (15-year-old developer @ Siber Akademi). If this tool helps you, please support with a Star on GitHub!
+                    ⭐ Built by Toprak Ahmet Aydoğmuş (@ Siber Akademi). If this tool helps you, please support with a Star on GitHub!
                 </p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center;">

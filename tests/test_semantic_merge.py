@@ -12,7 +12,7 @@ import subprocess
 import sys
 import ast
 
-from tzero_semantic_merge import ASTSemanticMerger, heal_conflicts
+from tzero.tzero_semantic_merge import ASTSemanticMerger, heal_conflicts
 
 
 class TestSemanticMerger(unittest.TestCase):
@@ -112,11 +112,12 @@ def beta(): return 2
 """)
             cmd = [
                 sys.executable,
-                "tzero_v3.py",
+                "tzero/tzero_v3.py",
                 "--merge-heal",
                 file_path
             ]
-            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            from tests._pro_test_helper import with_test_pro_env
+            res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=with_test_pro_env())
             self.assertEqual(res.returncode, 0)
             self.assertIn("T-ZERO AST SEMANTIC MERGE", res.stdout)
             self.assertIn("Auto-Healed Blocks:", res.stdout)

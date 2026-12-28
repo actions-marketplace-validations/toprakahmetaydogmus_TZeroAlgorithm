@@ -1,8 +1,8 @@
-# 📑 T-ZERO (TOKEN ZERO): DETERMINISTIC AST CONTEXT ENGINEERING & ZERO-LEAK SECURITY MATRIX
+# T-ZERO (TOKEN ZERO): DETERMINISTIC AST CONTEXT ENGINEERING & ZERO-LEAK SECURITY MATRIX
 ### Technical Whitepaper & Architectural Specification — Version 10.7
 **Author:** Toprak Ahmet Aydoğmuş (Siber Akademi)  
 **Affiliation:** Siber Akademi Open-Source AI Research Lab  
-**Contact:** `siberakademi@org.tr` | [GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm) | [LinkedIn](https://linkedin.com/in/toprak-ahmet-aydo%C4%9Fmu%C5%9F-60462534b/)  
+**Contact:** `toprakahmetaydogmus0@gmail.com` | [GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm) | [LinkedIn](https://linkedin.com/in/toprak-ahmet-aydo%C4%9Fmu%C5%9F-60462534b/)  
 **License:** MIT Open-Source | 100% Free ($0.00 Forever, Zero External API Billing)
 
 ---

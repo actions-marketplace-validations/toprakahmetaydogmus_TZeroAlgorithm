@@ -5,7 +5,8 @@ import os
 import unittest
 import tempfile
 import asyncio
-import tzero_mcp
+from unittest.mock import patch
+from tzero import tzero_mcp
 
 
 def tool_result_text(result):
@@ -32,12 +33,23 @@ class TestMCPServer(unittest.TestCase):
     def run_async(self, coro):
         return asyncio.run(coro)
 
+    def test_self_healing_agent_shell_blocked_by_default(self):
+        with patch.dict(os.environ, {"TZERO_ALLOW_AGENT_SHELL": ""}):
+            with patch("tzero.tzero_jarvis.self_healing.SelfHealingExecutionEngine.execute_and_heal") as execute:
+                result = self.run_async(self.server.call_tool(
+                    "jarvis_self_healing_execute", {"command": "dangerous command"}
+                ))
+                self.assertIn("blocked", tool_result_text(result))
+                execute.assert_not_called()
+
     def test_mcp_tools_and_prompts_registration(self):
-        """Verifies that all 47 specialized MCP tools and grounding prompt are properly registered."""
+        """Verify the specialized MCP tools and grounding prompt are registered."""
         tools = self.run_async(self.server.list_tools())
         tool_names = [t.name for t in tools]
-        self.assertEqual(len(tool_names), 57)
+        self.assertEqual(len(tool_names), 58)
+        self.assertIn("search_tools", tool_names)
         self.assertIn("execute_codebase_workflow", tool_names)
+        self.assertIn("prove_zero_hallucination", tool_names)
         expected_tools = [
             "execute_codebase_workflow",
             "get_project_context_tree",
@@ -81,7 +93,6 @@ class TestMCPServer(unittest.TestCase):
             "generate_smart_micro_patch",
             "generate_zero_waste_prompt_context",
             "compress_stream_tokens",
-            "install_git_security_guard",
             "suggest_reusable_helpers",
             "superdesign_generate",
             "superdesign_iterate",
@@ -373,6 +384,28 @@ class Worker:
         self.assertIn("reduction", out)
         self.assertNotIn("x_50", out)
 
+    def test_tool_prune_csharp_preserves_members(self):
+        sample_code = """namespace Example;
+public class PanelViewModel
+{
+    public string Title { get; set; }
+    public void Open(
+        string path,
+        bool readOnly)
+    {
+        LoadInternal(path, readOnly);
+    }
+}
+"""
+        result = self.run_async(self.server.call_tool(
+            "prune_code_snippet",
+            {"code": sample_code, "file_path_or_ext": "PanelViewModel.cs", "reduction_mode": "ultra"}
+        ))
+        output = tool_result_text(result)
+        self.assertIn("public string Title { get; set; }", output)
+        self.assertIn("public void Open(\n        string path,\n        bool readOnly)", output)
+        self.assertNotIn("LoadInternal", output)
+
     def test_tool_verify_zero_leak_security(self):
         # 1. Clean snippet
         res_clean = self.run_async(self.server.call_tool(
@@ -502,10 +535,11 @@ class Worker:
         self.assertIn("T-Zero Chronological Timeline", out_causal)
 
         # 2. Self-Healing Execute
-        res_heal = self.run_async(self.server.call_tool(
-            "jarvis_self_healing_execute",
-            {"command": "python -c \"print('MCP Self-Healing Test OK')\""}
-        ))
+        with patch.dict(os.environ, {"TZERO_ALLOW_AGENT_SHELL": "1"}):
+            res_heal = self.run_async(self.server.call_tool(
+                "jarvis_self_healing_execute",
+                {"command": "python -c \"print('MCP Self-Healing Test OK')\""}
+            ))
         out_heal = tool_result_text(res_heal)
         self.assertIn("Self-Healing Execution Result", out_heal)
         self.assertIn("MCP Self-Healing Test OK", out_heal)
@@ -641,15 +675,28 @@ diff --git a/core.py b/core.py
         out = tool_result_text(res)
         self.assertIn("def heavy_work", out)
 
-    def test_tool_install_git_security_guard(self):
+    def test_mcp_git_hooks_are_cli_only(self):
+        tool_names = {tool.name for tool in self.run_async(self.server.list_tools())}
+        self.assertNotIn("install_git_security_guard", tool_names)
         with tempfile.TemporaryDirectory() as temp_dir:
-            os.makedirs(os.path.join(temp_dir, ".git"), exist_ok=True)
-            res = self.run_async(self.server.call_tool(
-                "install_git_security_guard",
-                {"repo_dir": temp_dir}
-            ))
-            out = tool_result_text(res)
-            self.assertIn("Pre-Commit Guard", out)
+            hook_dir = os.path.join(temp_dir, ".git", "hooks")
+            os.makedirs(hook_dir)
+            pre_push = os.path.join(hook_dir, "pre-push")
+            with open(pre_push, "w", encoding="utf-8") as existing:
+                existing.write("# existing hook\n")
+            calls = [
+                ("verify_security_guard", {"project_root": temp_dir, "action": "hook"}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "security", "options": {"action": "install_pre_commit"}}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "ci", "options": {"install_hook": True}}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "execute_local_ci", "options": {"uninstall_hook": True}}),
+            ]
+            for tool, arguments in calls:
+                with self.subTest(tool=tool, arguments=arguments):
+                    result = self.run_async(self.server.call_tool(tool, arguments))
+                    self.assertIn("local CLI", tool_result_text(result))
+            self.assertEqual(os.listdir(hook_dir), ["pre-push"])
+            with open(pre_push, encoding="utf-8") as existing:
+                self.assertEqual(existing.read(), "# existing hook\n")
 
     def test_canonical_tools_execution(self):
         """Verifies that all 14 canonical tools execute properly via call_tool."""
@@ -747,15 +794,17 @@ diff --git a/core.py b/core.py
             default_server = tzero_mcp.create_mcp_server()
             tools_def = self.run_async(default_server.list_tools())
             tool_names = [t.name for t in tools_def]
-            self.assertEqual(len(tool_names), 20)
+            self.assertEqual(len(tool_names), 22)
+            self.assertIn("search_tools", tool_names)
             self.assertIn("execute_codebase_workflow", tool_names)
             self.assertIn("build_project_context", tool_names)
             self.assertIn("manage_memory_store", tool_names)
+            self.assertIn("prove_zero_hallucination", tool_names)
 
             os.environ["TZERO_MCP_TOOL_MODE"] = "all"
             full_server = tzero_mcp.create_mcp_server()
             tools_all = self.run_async(full_server.list_tools())
-            self.assertEqual(len(tools_all), 57)
+            self.assertEqual(len(tools_all), 58)
             self.assertIn("execute_codebase_workflow", [t.name for t in tools_all])
         finally:
             if old_val is not None:
@@ -780,9 +829,13 @@ diff --git a/core.py b/core.py
         res_bp = self.run_async(self.server.call_tool("execute_codebase_workflow", {"action": "blueprint", "target": "."}))
         self.assertIn("Architecture", tool_result_text(res_bp))
 
-        # Test 4: Action = 'sync'
-        res_sync = self.run_async(self.server.call_tool("execute_codebase_workflow", {"action": "sync", "target": "."}))
-        self.assertIn("T-Zero Autonomous Rules Synchronization", tool_result_text(res_sync))
+        # Test 4: Action = 'sync' (isolated temp workspace to avoid dirtying repo rule files)
+        import tempfile
+        with tempfile.TemporaryDirectory() as sync_tmp_dir:
+            with open(os.path.join(sync_tmp_dir, "sample.py"), "w", encoding="utf-8") as sf:
+                sf.write("class DemoSync:\n    def ping(self) -> str:\n        return 'ok'\n")
+            res_sync = self.run_async(self.server.call_tool("execute_codebase_workflow", {"action": "sync", "target": sync_tmp_dir}))
+            self.assertIn("T-Zero Autonomous Rules Synchronization", tool_result_text(res_sync))
 
         # Test 5: Action = 'roi'
         res_roi = self.run_async(self.server.call_tool("execute_codebase_workflow", {"action": "roi", "target": "."}))
@@ -819,10 +872,12 @@ diff --git a/core.py b/core.py
         self.assertIn("T-Zero Multi-Agent Blackboard State", tool_result_text(res_bb))
 
         # Test 10: Action = 'generate_architecture_tests'
-        res_arch_gen = self.run_async(self.server.call_tool("execute_codebase_workflow", {
-            "action": "generate_architecture_tests",
-            "target": "."
-        }))
+        import tempfile
+        with tempfile.TemporaryDirectory() as architecture_dir:
+            res_arch_gen = self.run_async(self.server.call_tool("execute_codebase_workflow", {
+                "action": "generate_architecture_tests",
+                "target": architecture_dir,
+            }))
         self.assertIn("Standalone Architecture Guard test suite generated", tool_result_text(res_arch_gen))
 
         # Test 11: Action = 'check_architecture'
@@ -838,7 +893,7 @@ diff --git a/core.py b/core.py
             "target": ".",
             "query": "HEAD"
         }))
-        self.assertIn("Public API Contracts", tool_result_text(res_contracts))
+        self.assertIn("Public API Contract", tool_result_text(res_contracts))
 
         # Test 13: Action = 'debt'
         res_debt = self.run_async(self.server.call_tool("execute_codebase_workflow", {
@@ -870,17 +925,30 @@ diff --git a/core.py b/core.py
             except Exception:
                 pass
 
+        # Test 16: Action = 'creative' (Multi-Modal Video/Photo/Storyboard)
+        res_creative = self.run_async(self.server.call_tool("execute_codebase_workflow", {
+            "action": "creative",
+            "target": ".",
+            "query": "Autonomous Zero-Leak Coding Engine"
+        }))
+        self.assertIn("T-Zero Jarvis Creative Director", tool_result_text(res_creative))
+        self.assertIn("Cinematic Video Prompt", tool_result_text(res_creative))
+
         # Test 16: Unknown action error handling
         res_err = self.run_async(self.server.call_tool("execute_codebase_workflow", {"action": "invalid_unknown_action"}))
         self.assertIn("Unknown action", tool_result_text(res_err))
 
     def test_tool_sync_cost_drift(self):
         """Verifies individual execution of sync_workspace_rules, calculate_token_cost_roi, and analyze_instruction_drift."""
-        # Test sync_workspace_rules
-        res_sync = self.run_async(self.server.call_tool("sync_workspace_rules", {"workspace_dir": "."}))
-        sync_txt = tool_result_text(res_sync)
-        self.assertIn("Autonomous Rules Synchronization", sync_txt)
-        self.assertIn("AST Symbols Indexed", sync_txt)
+        # Test sync_workspace_rules (isolated temp workspace)
+        import tempfile
+        with tempfile.TemporaryDirectory() as sync_tmp_dir:
+            with open(os.path.join(sync_tmp_dir, "sample.py"), "w", encoding="utf-8") as sf:
+                sf.write("class DemoRule:\n    pass\n")
+            res_sync = self.run_async(self.server.call_tool("sync_workspace_rules", {"workspace_dir": sync_tmp_dir}))
+            sync_txt = tool_result_text(res_sync)
+            self.assertIn("Autonomous Rules Synchronization", sync_txt)
+            self.assertIn("AST Symbols Indexed", sync_txt)
 
         # Test calculate_token_cost_roi
         res_cost = self.run_async(self.server.call_tool("calculate_token_cost_roi", {"workspace_dir": "."}))
@@ -976,6 +1044,195 @@ diff --git a/core.py b/core.py
         res_sec = self.run_async(self.server.read_resource("tzero://security/guard"))
         sec_text = res_sec[0].content
         self.assertIn("ZERO-LEAK", sec_text)
+
+    def test_heal_hallucinated_code_clean_returns_markdown(self):
+        """Verifies heal_hallucinated_code returns formatted markdown on clean code."""
+        code = "def add(a: int, b: int) -> int:\n    return a + b\n"
+        res = self.run_async(self.server.call_tool("heal_hallucinated_code", {"code": code}))
+        text = tool_result_text(res)
+        self.assertIsInstance(text, str)
+        self.assertIn("Flawless Code", text)
+
+    def test_execute_workflow_memory_actions(self):
+        """Verifies execute_codebase_workflow forwards valid kwargs to memory tools."""
+        res_q = self.run_async(self.server.call_tool(
+            "execute_codebase_workflow",
+            {"action": "memory_query", "query": "AST"}
+        ))
+        text_q = tool_result_text(res_q)
+        self.assertNotIn("TypeError", text_q)
+        self.assertNotIn("unexpected keyword", text_q)
+
+        res_m = self.run_async(self.server.call_tool(
+            "execute_codebase_workflow",
+            {"action": "memory", "target": "test fact", "options": '{"operation": "list"}'}
+        ))
+        text_m = tool_result_text(res_m)
+        self.assertNotIn("TypeError", text_m)
+        self.assertNotIn("unexpected keyword", text_m)
+
+    def test_mcp_2026_streamable_http_and_search_tools(self):
+        """Verifies Streamable HTTP ASGI app, search_tools structuredOutput, progress ctx, and skeleton URI template."""
+        import json as _json
+
+        app = tzero_mcp.create_http_app()
+        self.assertIsNotNone(app)
+        route_paths = {getattr(r, "path", "") for r in getattr(app, "routes", [])}
+        self.assertIn("/mcp", route_paths)
+
+        tools = self.run_async(self.server.list_tools())
+        search_meta = next((t for t in tools if t.name == "search_tools"), None)
+        self.assertIsNotNone(search_meta)
+        self.assertIsNotNone(search_meta.output_schema)
+
+        workflow_meta = next((t for t in tools if t.name == "execute_codebase_workflow"), None)
+        self.assertNotIn("ctx", (workflow_meta.input_schema or {}).get("properties", {}))
+
+        res_search = self.run_async(self.server.call_tool(
+            "search_tools",
+            {"query": "secret security", "limit": 5}
+        ))
+        structured = getattr(res_search, "structured_content", None)
+        self.assertIsInstance(structured, dict)
+        self.assertIn("tools", structured)
+        self.assertGreater(len(structured["tools"]), 0)
+        parsed_json = _json.loads(tool_result_text(res_search))
+        self.assertEqual(parsed_json["query"], "secret security")
+
+        # Verify Tool.description takes precedence over class Tool.__doc__ for canonical tools
+        res_prog = self.run_async(self.server.call_tool(
+            "search_tools",
+            {"query": "progressive", "limit": 5}
+        ))
+        prog_names = [t["name"] for t in _json.loads(tool_result_text(res_prog))["tools"]]
+        self.assertIn("search_tools", prog_names)
+        prog_summary = next(t["summary"] for t in _json.loads(tool_result_text(res_prog))["tools"] if t["name"] == "search_tools")
+        self.assertNotIn("Information about a tool", prog_summary)
+
+        tmpls = self.run_async(self.server.list_resource_templates())
+        tmpl_uris = [t.uri_template for t in tmpls]
+        self.assertIn("tzero://file/{path}/skeleton", tmpl_uris)
+
+        skel_res = self.run_async(
+            self.server.read_resource("tzero://file/tzero%2Ftzero_polyglot.py/skeleton")
+        )
+        skel_txt = skel_res[0].content
+        self.assertIn("PolyglotTokenReducer", skel_txt)
+
+        with self.assertRaises(Exception):
+            self.run_async(self.server.read_resource("tzero://file/..%2F..%2Fetc%2Fpasswd/skeleton"))
+
+    def test_http_app_initialize_via_starlette_testclient(self):
+        """Verifies create_http_app(mode='canonical') handles JSON-RPC initialize over POST /mcp."""
+        import json as _json
+        from starlette.testclient import TestClient
+
+        old_mode = os.environ.get("TZERO_MCP_TOOL_MODE")
+        try:
+            app = tzero_mcp.create_http_app(mode="canonical")
+            with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+                resp = client.post(
+                    "/mcp",
+                    headers={
+                        "Accept": "application/json, text/event-stream",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {
+                            "protocolVersion": "2025-03-26",
+                            "capabilities": {},
+                            "clientInfo": {"name": "tzero-test", "version": "1.0"},
+                        },
+                    },
+                )
+            self.assertEqual(resp.status_code, 200, resp.text)
+            self.assertIn("serverInfo", resp.text)
+            self.assertIn("capabilities", resp.text)
+
+            payload = None
+            for line in resp.text.splitlines():
+                if line.startswith("data: "):
+                    payload = _json.loads(line[6:])
+                    break
+            if payload is None:
+                payload = resp.json()
+            result = payload.get("result", {})
+            self.assertEqual(result.get("serverInfo", {}).get("name"), "tzero-context-engine")
+            self.assertIn("tools", result.get("capabilities", {}))
+        finally:
+            if old_mode is not None:
+                os.environ["TZERO_MCP_TOOL_MODE"] = old_mode
+            else:
+                os.environ.pop("TZERO_MCP_TOOL_MODE", None)
+
+    def test_http_main_non_uvicorn_fallback_honors_host_and_port(self):
+        """Verifies main() --http fallback passes host/port or configures server.settings cleanly."""
+        import sys
+        import types
+        from unittest import mock
+
+        class StrictSettings:
+            def __setattr__(self, name, value):
+                raise ValueError(f'"Settings" object has no field "{name}"')
+
+        class KwargsHttpServer:
+            def __init__(self):
+                self.settings = StrictSettings()
+                self.calls = []
+
+            async def run_streamable_http_async(self, *, host="127.0.0.1", port=8000, **kwargs):
+                return None
+
+            def run(self, transport="stdio", **kwargs):
+                self.calls.append((transport, kwargs))
+
+        class SettingsOnlyServer:
+            def __init__(self):
+                self.settings = types.SimpleNamespace(host="127.0.0.1", port=8000)
+                self.calls = []
+
+            def run(self, transport="stdio"):
+                self.calls.append((transport, self.settings.host, self.settings.port))
+
+        old_argv = sys.argv[:]
+        try:
+            sys.argv = ["tzero_mcp.py", "--http", "--host", "0.0.0.0", "--port", "9123"]
+            srv1 = KwargsHttpServer()
+            with mock.patch.dict(sys.modules, {"uvicorn": None}), \
+                 mock.patch.object(tzero_mcp, "create_mcp_server", return_value=srv1):
+                tzero_mcp.main()
+            self.assertEqual(srv1.calls, [("streamable-http", {"host": "0.0.0.0", "port": 9123})])
+
+            srv2 = SettingsOnlyServer()
+            with mock.patch.dict(sys.modules, {"uvicorn": None}), \
+                 mock.patch.object(tzero_mcp, "create_mcp_server", return_value=srv2):
+                tzero_mcp.main()
+            self.assertEqual(srv2.calls, [("streamable-http", "0.0.0.0", 9123)])
+        finally:
+            sys.argv = old_argv
+
+    def test_workflow_telemetry_action(self):
+        """Verifies execute_codebase_workflow(action='telemetry') returns text and JSON summaries."""
+        import json
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            res_text = self.run_async(self.server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "telemetry", "target": temp_dir}
+            ))
+            out_text = tool_result_text(res_text)
+            self.assertIn("T-ZERO", out_text.upper())
+
+            res_json = self.run_async(self.server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "telemetry", "target": temp_dir, "query": "json"}
+            ))
+            data = json.loads(tool_result_text(res_json))
+            self.assertIn("saved_tokens", data)
+            self.assertIn("usd_saved", data)
 
 
 if __name__ == "__main__":

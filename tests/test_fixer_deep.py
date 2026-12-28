@@ -15,43 +15,44 @@ Tests:
 """
 
 import os
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
 
-from tzero_pc_fixer import (
+from tzero.tzero_pc_fixer import (
     PCFixerDoctor,
 )
-from tzero_fixer.models import (
+from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
     HealAction,
     SeverityLevel,
     SystemPlatform,
 )
-from tzero_fixer.system_repair_recipes import SystemRepairPlaybooks
-from tzero_fixer.security_cwe_database import CWESecurityDatabase
-from tzero_fixer.dependency_vulnerability_auditor import DependencyVulnerabilityAuditor
-from tzero_fixer.polyglot_schema_validator import PureJsonSchemaValidator, OpenApiSpecLinter, EditorConfigHealer
-from tzero_fixer.smart_patch_recommender import SmartPatchRecommender
-from tzero_fixer.code_duplicity_and_refactorer import ASTDuplicityRefactorer
-from tzero_fixer.synthetic_workspace_generator import SyntheticWorkspaceGenerator
-from tzero_fixer.hardware_and_disk_doctor import HardwareAndDiskSurgeon
-from tzero_fixer.packaging_abi_surgeon import PackagingAbiSurgeon
-from tzero_fixer.git_advanced_surgeon import GitAdvancedSurgeon
-from tzero_fixer.polyglot_build_healer import PolyglotBuildHealer
-from tzero_fixer.cwe_remediator import SecurityCweRemediator
-from tzero_fixer.dead_code_eliminator import DeadCodeEliminator
-from tzero_fixer.async_io_modernizer import AsyncIoModernizer
-from tzero_fixer.mcp_server import PCFixerMcpServer
+from tzero.tzero_fixer.system_repair_recipes import SystemRepairPlaybooks
+from tzero.tzero_fixer.security_cwe_database import CWESecurityDatabase
+from tzero.tzero_fixer.dependency_vulnerability_auditor import DependencyVulnerabilityAuditor
+from tzero.tzero_fixer.polyglot_schema_validator import PureJsonSchemaValidator, OpenApiSpecLinter, EditorConfigHealer
+from tzero.tzero_fixer.smart_patch_recommender import SmartPatchRecommender
+from tzero.tzero_fixer.code_duplicity_and_refactorer import ASTDuplicityRefactorer
+from tzero.tzero_fixer.synthetic_workspace_generator import SyntheticWorkspaceGenerator
+from tzero.tzero_fixer.hardware_and_disk_doctor import HardwareAndDiskSurgeon
+from tzero.tzero_fixer.packaging_abi_surgeon import PackagingAbiSurgeon
+from tzero.tzero_fixer.git_advanced_surgeon import GitAdvancedSurgeon
+from tzero.tzero_fixer.polyglot_build_healer import PolyglotBuildHealer
+from tzero.tzero_fixer.cwe_remediator import SecurityCweRemediator
+from tzero.tzero_fixer.dead_code_eliminator import DeadCodeEliminator
+from tzero.tzero_fixer.async_io_modernizer import AsyncIoModernizer
+from tzero.tzero_fixer.mcp_server import PCFixerMcpServer
 
 
 class TestPCFixerMasterEdition(unittest.TestCase):
 
     def test_line_count_milestone_10000(self):
         """Verifies that tzero_pc_fixer.py contains at least 10,000 lines of functional code."""
-        fixer_file = Path("tzero_pc_fixer.py")
+        fixer_file = Path("tzero/tzero_pc_fixer.py")
         self.assertTrue(fixer_file.is_file(), "tzero_pc_fixer.py must exist")
         with open(fixer_file, "r", encoding="utf-8") as f:
             lines = len(f.readlines())
@@ -328,6 +329,103 @@ class TestPCFixerMasterEdition(unittest.TestCase):
             new_code = f.read_text(encoding="utf-8")
             self.assertIn("await asyncio.sleep(1)", new_code)
             self.assertIn("import asyncio", new_code)
+
+
+class TestGodfatherAutoCorrector(unittest.TestCase):
+    """Verifies T-Zero Godfather AI supervisor and AST auto-healing engine."""
+
+    def test_hallucinated_class_and_method_healing(self):
+        from tzero.tzero_fix import ASTHallucinationAutoCorrector
+        code = (
+            "from tzero.tzero_security import ZeroLeakGuard\n"
+            "def test_run():\n"
+            "    packer = TokenBudgetPacker()\n"
+            "    tokens = packer.estimate_token()\n"
+        )
+        rep = ASTHallucinationAutoCorrector.heal_code(code)
+        self.assertTrue(rep.success)
+        self.assertGreaterEqual(rep.total_fixes, 2)
+        self.assertIn("ZeroLeakEngine", rep.healed_code)
+        self.assertIn("estimate_tokens", rep.healed_code)
+
+    def test_missing_stdlib_and_typing_auto_injection(self):
+        from tzero.tzero_fix import ASTHallucinationAutoCorrector
+        code = (
+            "def process_payload(items: List[str]) -> Optional[Dict[str, Any]]:\n"
+            "    timestamp = time.time()\n"
+            "    root = Path('.').resolve()\n"
+            "    data = json.dumps({'time': timestamp})\n"
+            "    return {'status': 'ok'}\n"
+        )
+        rep = ASTHallucinationAutoCorrector.heal_code(code)
+        self.assertTrue(rep.success)
+        self.assertIn("import json", rep.healed_code)
+        self.assertIn("import time", rep.healed_code)
+        self.assertIn("from pathlib import Path", rep.healed_code)
+        self.assertIn("from typing import", rep.healed_code)
+        self.assertIn("Optional", rep.healed_code)
+        self.assertIn("List", rep.healed_code)
+        self.assertIn("Dict", rep.healed_code)
+
+    def test_downstream_name_rewriting(self):
+        from tzero.tzero_fix import ASTHallucinationAutoCorrector
+        code = (
+            "from tzero.tzero_security import ZeroLeakGuard\n"
+            "def verify():\n"
+            "    guard = ZeroLeakGuard()\n"
+            "    return guard\n"
+        )
+        rep = ASTHallucinationAutoCorrector.heal_code(code)
+        self.assertIn("from tzero.tzero_security import ZeroLeakEngine", rep.healed_code)
+        self.assertIn("guard = ZeroLeakEngine()", rep.healed_code)
+        self.assertNotIn("ZeroLeakGuard", rep.healed_code)
+
+    def test_cli_supervise_file_execution(self):
+        import subprocess
+        code = (
+            "from tzero.tzero_security import ZeroLeakGuard\n"
+            "def check():\n"
+            "    g = ZeroLeakGuard()\n"
+            "    x = os.path.exists('file.txt')\n"
+        )
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
+            f.write(code)
+            fname = f.name
+
+        try:
+            from tests._pro_test_helper import with_test_pro_env
+            res = subprocess.run(
+                [sys.executable, "tzero/tzero_v3.py", "supervise", fname],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                env=with_test_pro_env(),
+            )
+            self.assertEqual(res.returncode, 0)
+            self.assertIn("T-ZERO SELF-HEALING AST AUTO-CORRECTOR", res.stdout)
+            with open(fname, "r", encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("import os", content)
+            self.assertIn("ZeroLeakEngine", content)
+            self.assertNotIn("ZeroLeakGuard", content)
+        finally:
+            if os.path.exists(fname):
+                os.remove(fname)
+
+    def test_heal_workspace_batch(self):
+        from tzero.tzero_fix import ASTHallucinationAutoCorrector
+        with tempfile.TemporaryDirectory() as td:
+            p1 = Path(td) / "mod1.py"
+            p1.write_text("class RealWorker:\n    def execute_job(self): pass\n", encoding="utf-8")
+            p2 = Path(td) / "mod2.py"
+            p2.write_text("from mod1 import RealWorkr\ndef run():\n    w = RealWorkr()\n", encoding="utf-8")
+
+            summary = ASTHallucinationAutoCorrector.heal_workspace(td, apply_write=True)
+            self.assertTrue(summary["success"])
+            self.assertEqual(summary["total_files_scanned"], 2)
+            self.assertEqual(summary["healed_files_count"], 1)
+            self.assertIn("RealWorker", p2.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

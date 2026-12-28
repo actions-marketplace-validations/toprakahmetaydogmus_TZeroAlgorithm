@@ -1,5 +1,33 @@
 # Changelog
 
+## [12.4.5] - 2026-12-24
+
+### Fixed
+- `pc_fixer_rollback` now marks `destructiveHint=true` and saves a pre-rollback backup.
+- Sync of the bundled Python runtime with the 12.4.5 core (including `--slim` 5-tool MCP mode and read-only bare `tzero init`).
+
+### Changed
+- Open-core Pro licensing with offline Ed25519 verification, SARIF 2.1.0 audit output, and a `measurement` field in benchmark reports (`measured` for workspaces >= 10k raw tokens).
+
+## [12.2.1] - 2026-11-25
+
+### Fixed
+- Package installation and the welcome banner no longer install Git hooks or change `core.hooksPath` (#43, #44).
+- Star-reminder hooks now require explicit opt-in via `python -m tzero.tzero_welcome --install-star-hooks` and preserve existing hook managers and files.
+- Hook installation reports failures, rolls back partial writes, and supports linked worktrees.
+- Synchronized the npm-bundled Python runtime with the canonical package.
+
+### Changed
+- Successful trusted main CI now creates the missing version release and starts all existing publication workflows against its immutable tag.
+- Registry publication errors now fail their workflow instead of being silently reported as success.
+- Updated the English and Turkish README community goal to 500 GitHub stars.
+- Synchronized Python, npm, VS Code/Open VSX, MCP, and release metadata to 12.2.1.
+
+## [11.0.0] - 2026-11-11
+
+- Bundle the reorganized `tzero/` package and desktop icon.
+- Include exact token measurement for selected Python definitions and lossless context updates.
+
 All notable changes to the `tzero-mcp` package are documented in this file.
 
 ## [10.9.0] - 2026-11-07

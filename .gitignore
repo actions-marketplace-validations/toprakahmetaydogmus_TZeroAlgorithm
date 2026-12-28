@@ -6,7 +6,8 @@ __pycache__/
 .Python
 
 # PyInstaller / Build artifacts
-build/
+/build/
+!scripts/build/
 dist/
 *.vsix
 *.spec
@@ -26,6 +27,12 @@ brag-output/
 *.dat
 *.key
 *.pem
+*.tzerolic
+*.pdb
+*.dSYM
+*.debug
+*.unstripped
+scripts/issue_license.py
 *.backup.json
 .nvidia_nim_config.json
 .tzero_config.json
@@ -44,8 +51,11 @@ Desktop.ini
 .DS_Store
 
 # Node & Video Outputs
+packages/
 node_modules/
 tzero-showcase/node_modules/
+tzero-showcase/package-lock.json
+scripts/opera_controller.py
 tzero-showcase/out/
 tzero-showcase/public/*.mp4
 *.mp4
@@ -72,6 +82,54 @@ used_permalinks.json
 .superpowers/
 scripts/reddit_poster.py
 *reddit*.py
-.reddit_profile/
+
+# Internal Marketing, Outreach & Launch Drafts
+docs/DONANIM*
+docs/marketing_pack/
+docs/launch/
+docs/*STRATEGY*
+docs/*strategy*
+docs/TWITTER*
+docs/REDDIT*
+docs/SHOW_HN*
+docs/viral*
+docs/VIRAL*
+docs/video_reel*
+docs/superpowers/
+scripts/viral*
+scripts/*poster*
+scripts/*marketing*
+
+tzero_showcase.html
+tzero_graph_hud.html
+findings/
+victim/
+AGENT.md
+
+# TÜBİTAK Submissions, Project Reports, and Competitions (Strictly Private - Never Push)
+*[Tt][Uu][Bb][İiIi][Tt][Aa][Kk]*
+*tubitak*
+*TUBITAK*
+*2204*
+*proje_raporu*
+*Proje_Raporu*
+TZero_Proje_Raporu*
+*.docx
+*.pdf
+!assets/*.pdf
+sablon*
+
+# Email Outreach, Contact Lists & Send Logs (Strictly Private - Never Push)
+*outreach*
+*send_outreach*
+*sent_log*
+*contact-check*
+*tzero-iletisim*
+*tzero-initial*
+*tzero-canvas*
+community_contact*
+community_github*
+*.jsonl
+current_body.txt
 
 

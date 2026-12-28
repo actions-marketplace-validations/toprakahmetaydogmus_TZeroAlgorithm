@@ -4,7 +4,7 @@ Validates zero-cost AST/regex signature extraction across TypeScript, Go, Rust, 
 """
 
 import unittest
-from tzero_v3 import PolyglotSignatureExtractor, TokenReducer
+from tzero.tzero_v3 import PolyglotSignatureExtractor, TokenReducer
 
 
 class TestPolyglotSignatureExtractor(unittest.TestCase):
@@ -295,6 +295,35 @@ final class ProfileViewModel: ObservableObject {
 
 
 class TestTokenReducerPolyglot(unittest.TestCase):
+    def test_csharp_preserves_properties_and_multiline_signatures(self):
+        from tzero.tzero_polyglot import PolyglotTokenReducer
+
+        source = """namespace Example;
+public class PanelViewModel
+{
+    public string Title { get; private set; } = DefaultTitle();
+    public string Label => ComputeLabel();
+    public int Count { get => ReadCount(); set { WriteCount(value); } }
+    public void Open(
+        string path,
+        bool readOnly = false)
+    {
+        LoadInternal(path, readOnly);
+    }
+}
+"""
+        cli_reduced = TokenReducer.reduce(source, "PanelViewModel.cs", mode="ultra")
+        package_reduced = PolyglotTokenReducer.reduce_code(source, "PanelViewModel.cs")
+        self.assertEqual(cli_reduced, package_reduced)
+        self.assertLess(len(cli_reduced), len(source))
+        self.assertIn("public string Title { get; private set; }", cli_reduced)
+        self.assertIn("public string Label => ...;", cli_reduced)
+        self.assertIn("public int Count { get => ...; set { ... } }", cli_reduced)
+        self.assertIn("public void Open(\n        string path,\n        bool readOnly = false)", cli_reduced)
+        for implementation in ("DefaultTitle", "ComputeLabel", "ReadCount", "WriteCount", "LoadInternal"):
+            self.assertNotIn(implementation, cli_reduced)
+        self.assertEqual(TokenReducer.reduce(source, "PanelViewModel.cs", mode="none"), source)
+
     def test_reduce_polyglot_savings(self):
         long_ts = """
 import { Controller, Get, Post, Body, Param } from '@nestjs/common';
@@ -427,6 +456,20 @@ end
         self.assertGreater(savings_elixir, 50.0)
         self.assertIn("defmodule HeavyElixirWorker do", reduced_elixir)
         self.assertNotIn("dispatch(50)", reduced_elixir)
+
+    def test_java_multiline_method_no_ellipsis_literal(self):
+        from tzero.tzero_polyglot import PolyglotTokenReducer
+        java_code = (
+            "public class Service {\n"
+            "    public void execute(int count)\n"
+            "    {\n"
+            "        int x = count + 1;\n"
+            "    }\n"
+            "}\n"
+        )
+        reduced = PolyglotTokenReducer.reduce_java(java_code, mode="ultra")
+        self.assertNotIn("Ellipsis", reduced)
+        self.assertIn("public void execute(int count) { ... }", reduced)
 
 
 if __name__ == '__main__':

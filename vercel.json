@@ -1,0 +1,9 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "fix/security-review": false,
+      "fix/gui-responsiveness": false
+    }
+  }
+}

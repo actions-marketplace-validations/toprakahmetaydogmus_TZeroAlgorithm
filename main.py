@@ -50,11 +50,21 @@ def _setup_windows_streams():
                 sys.stderr = io.StringIO()
 
 
+try:
+    from tzero.tzero_terminal import init_terminal
+    init_terminal()
+except Exception:
+    pass
+
 _setup_windows_streams()
 
-from tzero_v3 import main
+from tzero.tzero_v3 import main
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    if sys.platform == "win32" and getattr(sys, "frozen", False) and len(sys.argv) == 2 and sys.argv[1] == "--skip-startup-update":
+        sys.argv.pop()
+        main()
+        sys.exit(0)
     main()
 

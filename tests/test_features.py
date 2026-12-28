@@ -20,7 +20,7 @@ import shutil
 # Ensure workspace root is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from tzero_features import (
+from tzero.tzero_features import (
     ChangeImpactAnalyzer,
     ArchitectureRuleEngine,
     AgentRulesGenerator,
@@ -223,6 +223,22 @@ class TestLocalSemanticCodeSearch(unittest.TestCase):
 
         self.assertGreaterEqual(len(results), 1)
         self.assertIn("payment.py", results[0]["file"])
+
+    def test_python_files_indexed_by_ast_skip_duplicate_sliding_windows(self):
+        search_engine = LocalSemanticCodeSearch(self.temp_dir)
+        auth_chunks = [c for c in search_engine.chunks if c["file"] == "auth.py"]
+        self.assertEqual(len(auth_chunks), 1)
+        self.assertTrue(all(c["is_ast"] for c in auth_chunks))
+
+    def test_non_python_files_still_use_sliding_windows(self):
+        with open(os.path.join(self.temp_dir, "notes.md"), "w", encoding="utf-8") as f:
+            f.write("Readme notes about token budgets and context pruning windows.\n")
+        with open(os.path.join(self.temp_dir, "page.ts"), "w", encoding="utf-8") as f:
+            f.write("export function renderPage() { return 'token budget page'; }\n")
+        search_engine = LocalSemanticCodeSearch(self.temp_dir)
+        ts_chunks = [c for c in search_engine.chunks if c["file"] == "page.ts"]
+        self.assertGreaterEqual(len(ts_chunks), 1)
+        self.assertTrue(all(not c["is_ast"] for c in ts_chunks))
 
 
 class TestTokenROICalculator(unittest.TestCase):

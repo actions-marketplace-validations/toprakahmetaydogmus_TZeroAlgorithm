@@ -1,4 +1,10 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "fix/security-review": false
+    }
+  },
   "cleanUrls": true,
   "headers": [
     {

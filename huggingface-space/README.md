@@ -2,18 +2,18 @@
 title: T-Zero Context Architect & Token Reducer
 emoji: 🧠
 colorFrom: blue
-colorTo: cyan
+colorTo: indigo
 sdk: gradio
 sdk_version: 5.9.1
 app_file: app.py
 pinned: false
-license: mit
-short_description: Enterprise AST Context Architect, Token Reducer & AgentOS for LLMs
+license: agpl-3.0
+short_description: AST Context Architect, Token Reducer and MCP
 ---
 
-# 🧠 T-Zero: Enterprise AST Context Architect & Token Reducer
+# T-Zero: Enterprise AST Context Architect & Token Reducer
 
-Live Hugging Face Space demonstration for **T-Zero (v10.5.0 Sovereign Edition - TDQS 5.0 Anchor Certified)**.
+Live Hugging Face Space demonstration for **T-Zero (v12.4.7 Sovereign Edition - TDQS 5.0 Anchor Certified)**.
 - **Up to 95.8% Context Token Reduction** via Deterministic AST Skeletonization & Symbol Topology
 - **0.0% LLM Performance Loss** (100% Typed Contract Fidelity, zero attention drift)
 - **0% AI Hallucinations** via Pre-Flight Reality-Lock
@@ -22,6 +22,7 @@ Live Hugging Face Space demonstration for **T-Zero (v10.5.0 Sovereign Edition - 
 - **Multi-Model Financial ROI Cockpit** (Claude 3.5 Sonnet, GPT-4o, Gemini 1.5 Pro, DeepSeek V3)
 
 GitHub: [toprakahmetaydogmus/TZeroAlgorithm](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)  
+Product Hunt: [T-Zero Launch](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)  
 PC-Fixer: [toprakahmetaydogmus/tzero-pc-fixer](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)  
 PyPI: [tzero-mcp](https://pypi.org/project/tzero-mcp/)  
 Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)

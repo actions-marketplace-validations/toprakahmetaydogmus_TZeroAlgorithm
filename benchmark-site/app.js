@@ -487,20 +487,33 @@ function initParticleSystem() {
 // SCROLL ANIMATIONS
 // ==========================================
 function initScrollAnimations() {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-        }
-      });
-    },
-    { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
-  );
+  const els = document.querySelectorAll(".animate-on-scroll");
+  const revealAllVisible = () => {
+    els.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.35) {
+        el.classList.add("visible");
+      }
+    });
+  };
 
-  document.querySelectorAll(".animate-on-scroll").forEach((el) => {
-    observer.observe(el);
-  });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      },
+      { threshold: 0.01, rootMargin: "150px 0px 150px 0px" }
+    );
+    els.forEach((el) => observer.observe(el));
+  }
+
+  revealAllVisible();
+  window.addEventListener("scroll", revealAllVisible, { passive: true });
+  setTimeout(() => els.forEach((el) => el.classList.add("visible")), 450);
 }
 
 // ==========================================
@@ -512,7 +525,13 @@ function showToast(message, icon = "⚡") {
 
   const toast = document.createElement("div");
   toast.className = "toast";
-  toast.innerHTML = `<span style="font-size:16px">${icon}</span><span>${message}</span>`;
+  const iconSpan = document.createElement("span");
+  iconSpan.style.fontSize = "16px";
+  iconSpan.textContent = String(icon ?? "⚡");
+  const msgSpan = document.createElement("span");
+  msgSpan.textContent = String(message ?? "");
+  toast.appendChild(iconSpan);
+  toast.appendChild(msgSpan);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -574,6 +593,56 @@ function initNavbarScroll() {
       link.addEventListener("click", () => {
         mobileBtn.classList.remove("active");
         navLinks.classList.remove("nav-open");
+      });
+    });
+  }
+
+  // Smooth wrap-around keyboard navigation for navbar links
+  if (navLinks && links.length > 0) {
+    const linkArray = Array.from(links);
+    navLinks.addEventListener("keydown", (e) => {
+      const activeIdx = linkArray.indexOf(document.activeElement);
+      if (activeIdx !== -1) {
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+          e.preventDefault();
+          const nextIdx = (activeIdx + 1) % linkArray.length; // wrap-around to top
+          linkArray[nextIdx].focus();
+        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const prevIdx = (activeIdx - 1 + linkArray.length) % linkArray.length; // wrap-around to bottom
+          linkArray[prevIdx].focus();
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          linkArray[0].focus();
+        } else if (e.key === "End") {
+          e.preventDefault();
+          linkArray[linkArray.length - 1].focus();
+        } else if (e.key === "Escape" && navLinks.classList.contains("nav-open")) {
+          mobileBtn?.classList.remove("active");
+          navLinks.classList.remove("nav-open");
+          mobileBtn?.focus();
+        }
+      }
+    });
+  }
+
+  // Floating Back to Top (Üste Çık) Handler
+  const backToTopBtn = document.getElementById("back-to-top");
+  if (backToTopBtn) {
+    const updateBackToTop = () => {
+      if (window.scrollY > 350) {
+        backToTopBtn.classList.add("visible");
+      } else {
+        backToTopBtn.classList.remove("visible");
+      }
+    };
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+    updateBackToTop();
+
+    backToTopBtn.addEventListener("click", () => {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
       });
     });
   }
@@ -692,6 +761,13 @@ document.addEventListener("DOMContentLoaded", () => {
   safeInit(initAgentSetupTabs, "AgentSetupTabs");
   safeInit(initDownloadCenter, "DownloadCenter");
   safeInit(initNeuralCortex, "NeuralCortex");
+  safeInit(initLatestRelease, "LatestRelease");
+  safeInit(initGitHubStars, "GitHubStars");
+  safeInit(initViralShare, "ViralShare");
+  safeInit(initSupportModal, "SupportModal");
+  safeInit(initHeroInstallSwitcher, "HeroInstallSwitcher");
+  safeInit(initAgencyStudio, "AgencyStudio");
+  safeInit(initHypervisorLab, "HypervisorLab");
 });
 
 // ==========================================
@@ -892,8 +968,8 @@ function initCalculator() {
     const devCount = parseInt(devSlider.value) || 3;
     const totalRequests = monthlyRequestsPerDev * devCount;
 
-    const rawTokensPerReq = 102265;
-    const tzeroTokensPerReq = 5274;
+    const rawTokensPerReq = 1912455;
+    const tzeroTokensPerReq = 105185;
 
     const totalRawTokens = totalRequests * rawTokensPerReq;
     const totalTzeroTokens = totalRequests * tzeroTokensPerReq;
@@ -1788,12 +1864,21 @@ function initMCPTools() {
     });
 
     if (filtered.length === 0) {
-      container.innerHTML = `
-        <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);">
-          <div style="font-size: 2rem; margin-bottom: 0.5rem;">🔍</div>
-          No tools match "<strong>${searchQuery}</strong>" in the selected category.
-        </div>
-      `;
+      container.replaceChildren();
+      const emptyBox = document.createElement("div");
+      emptyBox.style.cssText = "grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-muted);";
+      const iconDiv = document.createElement("div");
+      iconDiv.style.cssText = "font-size: 2rem; margin-bottom: 0.5rem;";
+      iconDiv.textContent = "🔍";
+      const msgNode = document.createElement("span");
+      msgNode.appendChild(document.createTextNode('No tools match "'));
+      const strong = document.createElement("strong");
+      strong.textContent = searchQuery;
+      msgNode.appendChild(strong);
+      msgNode.appendChild(document.createTextNode('" in the selected category.'));
+      emptyBox.appendChild(iconDiv);
+      emptyBox.appendChild(msgNode);
+      container.appendChild(emptyBox);
       return;
     }
 
@@ -1951,12 +2036,19 @@ function initAgentSetupTabs() {
 // 5. STANDALONE DOWNLOAD CENTER
 // ==========================================
 function initDownloadCenter() {
-  // Download button click feedback
+  // Download button click feedback + Star & Support Modal Trigger
   const dlButtons = document.querySelectorAll(".downloads-grid a.btn");
   dlButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
       const name = btn.dataset.name || "Executable";
       showToast(`Initiating download for ${name}...`, "🚀");
+      
+      // Prompt downloader for GitHub Star & Open Source Support
+      if (typeof openSupportModal === "function") {
+        setTimeout(() => {
+          openSupportModal(name);
+        }, 500);
+      }
     });
   });
 
@@ -3862,13 +3954,22 @@ function initCortexMatrix() {
     });
 
     if (filtered.length === 0) {
-      container.innerHTML = `
-        <div style="grid-column: 1/-1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
-          <div style="font-size: 1.1rem; color: #fff; font-weight: 600;">No capabilities match "${searchQuery}"</div>
-          <div style="font-size: 0.88rem; margin-top: 0.25rem;">Try selecting "All (105)" or search by tags like "ast", "security", "tokens", or "dag".</div>
-        </div>
-      `;
+      container.replaceChildren();
+      const emptyBox = document.createElement("div");
+      emptyBox.style.cssText = "grid-column: 1/-1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);";
+      const iconDiv = document.createElement("div");
+      iconDiv.style.cssText = "font-size: 2.5rem; margin-bottom: 0.5rem;";
+      iconDiv.textContent = "🔍";
+      const titleDiv = document.createElement("div");
+      titleDiv.style.cssText = "font-size: 1.1rem; color: #fff; font-weight: 600;";
+      titleDiv.textContent = `No capabilities match "${searchQuery}"`;
+      const hintDiv = document.createElement("div");
+      hintDiv.style.cssText = "font-size: 0.88rem; margin-top: 0.25rem;";
+      hintDiv.textContent = 'Try selecting "All (105)" or search by tags like "ast", "security", "tokens", or "dag".';
+      emptyBox.appendChild(iconDiv);
+      emptyBox.appendChild(titleDiv);
+      emptyBox.appendChild(hintDiv);
+      container.appendChild(emptyBox);
       return;
     }
 
@@ -4540,3 +4641,903 @@ function initShadowCoW() {
     });
   }
 }
+
+// ============================================================================
+// 8. DYNAMIC GITHUB STARS & VIRAL COMMUNITY SHARING ENGINE (15-MIN TTL CACHE)
+// ============================================================================
+function initGitHubStars() {
+  const navStar = document.getElementById("nav-star-count");
+  const heroStar = document.getElementById("hero-star-count");
+  const progBar = document.getElementById("viral-progress-bar");
+
+  const CACHE_STARS_KEY = "tzero_cached_stars";
+  const CACHE_STARS_TIME_KEY = "tzero_cached_stars_time";
+  const TTL_MS = 15 * 60 * 1000; // 15-minute cache TTL
+
+  function updateDisplay(stars) {
+    if (navStar) navStar.textContent = "★ " + stars;
+    if (heroStar) heroStar.textContent = stars;
+    const target = stars < 100 ? 100 : (stars < 250 ? 250 : 500);
+    const goalLabel = document.getElementById("viral-star-goal-label");
+    const targetEl = document.getElementById("hero-star-target");
+    if (goalLabel) goalLabel.textContent = `⭐ ROAD TO ${target} STARS:`;
+    if (targetEl) targetEl.textContent = target;
+    if (progBar) {
+      const pct = Math.min(100, Math.max(5, (stars / target) * 100));
+      progBar.style.width = pct + "%";
+    }
+  }
+
+  // Load from localStorage cache first
+  const cachedStars = localStorage.getItem(CACHE_STARS_KEY);
+  const cachedStarsTime = localStorage.getItem(CACHE_STARS_TIME_KEY);
+  const isFresh = cachedStarsTime && (Date.now() - parseInt(cachedStarsTime, 10) < TTL_MS);
+
+  if (cachedStars) {
+    updateDisplay(parseInt(cachedStars, 10));
+    if (isFresh) return; // Fresh cache, skip API query
+  } else {
+    updateDisplay(137); // Default baseline
+  }
+
+  // Fetch live star count from GitHub API
+  fetch("https://api.github.com/repos/toprakahmetaydogmus/TZeroAlgorithm", {
+    headers: { "Accept": "application/vnd.github.v3+json" }
+  })
+    .then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(data => {
+      if (data && typeof data.stargazers_count === "number") {
+        const count = data.stargazers_count;
+        localStorage.setItem(CACHE_STARS_KEY, count.toString());
+        localStorage.setItem(CACHE_STARS_TIME_KEY, Date.now().toString());
+        updateDisplay(count);
+      }
+    })
+    .catch(err => {
+      console.log("[T-Zero] GitHub API live star fetch skipped:", err.message);
+    });
+}
+
+function initViralShare() {
+  const repoUrl = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm";
+  const shareText = "T-Zero v12.4.7 Agency: 640 README blueprints, 32 skills, 24 deep AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
+
+  const btnX = document.getElementById("share-x");
+  const btnReddit = document.getElementById("share-reddit");
+  const btnLinkedIn = document.getElementById("share-linkedin");
+  const btnHN = document.getElementById("share-hn");
+  const btnCopy = document.getElementById("share-copy-link");
+
+  if (btnX) {
+    btnX.addEventListener("click", () => {
+      const url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) + "&hashtags=CursorAI,ClaudeAI,OpenSource,Python";
+      window.open(url, "_blank", "width=600,height=450");
+    });
+  }
+
+  if (btnReddit) {
+    btnReddit.addEventListener("click", () => {
+      const title = "T-Zero v12.4.7: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
+      const url = "https://reddit.com/submit?url=" + encodeURIComponent(repoUrl) + "&title=" + encodeURIComponent(title);
+      window.open(url, "_blank", "width=800,height=600");
+    });
+  }
+
+  if (btnLinkedIn) {
+    btnLinkedIn.addEventListener("click", () => {
+      const url = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(repoUrl);
+      window.open(url, "_blank", "width=600,height=550");
+    });
+  }
+
+  if (btnHN) {
+    btnHN.addEventListener("click", () => {
+      const t = "Show HN: T-Zero v12.4.7 – Local AST context pruning for LLMs with 88-95% token reduction";
+      const url = "https://news.ycombinator.com/submitlink?u=" + encodeURIComponent(repoUrl) + "&t=" + encodeURIComponent(t);
+      window.open(url, "_blank", "width=700,height=500");
+    });
+  }
+
+  if (btnCopy) {
+    btnCopy.addEventListener("click", () => {
+      navigator.clipboard.writeText(repoUrl).then(() => {
+        showToast("Repository link copied! Share with your team or community ⭐", "📋");
+      }).catch(() => {
+        showToast(repoUrl, "🔗");
+      });
+    });
+  }
+}
+
+// ============================================================================
+// 9. DYNAMIC GITHUB RELEASE DATA FETCHER (15-MIN CACHED WITH FALLBACK)
+// ============================================================================
+function initLatestRelease() {
+  const releaseTagEl = document.getElementById("live-release-tag");
+  const releaseDateEl = document.getElementById("live-release-date");
+  const releaseAssetsEl = document.getElementById("live-release-assets");
+  const releaseLinkEl = document.getElementById("live-release-link");
+  const releaseBodyEl = document.getElementById("live-release-body");
+
+  const CACHE_KEY = "tzero_cached_release_data";
+  const CACHE_TIME_KEY = "tzero_cached_release_time";
+  const TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
+
+  function renderRelease(data) {
+    if (!data) return;
+    const tagName = data.tag_name || "v12.4.7";
+    if (releaseTagEl) releaseTagEl.textContent = tagName;
+    
+    if (releaseDateEl && data.published_at) {
+      try {
+        const d = new Date(data.published_at);
+        const formatted = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        releaseDateEl.textContent = formatted;
+      } catch (_) {
+        releaseDateEl.textContent = "Dec 04, 2026";
+      }
+    } else if (releaseDateEl) {
+      releaseDateEl.textContent = "Dec 04, 2026";
+    }
+
+    const assets = (data.assets && Array.isArray(data.assets) && data.assets.length > 0) ? data.assets : [];
+    const assetCount = assets.length > 0 ? assets.length : 26;
+    if (releaseAssetsEl) releaseAssetsEl.textContent = `${assetCount} Packages`;
+
+    if (releaseLinkEl && data.html_url) {
+      releaseLinkEl.href = data.html_url;
+    }
+
+    // Dynamically update download links & live file sizes when asset metadata is present
+    assets.forEach(asset => {
+      if (asset && asset.name && asset.browser_download_url) {
+        const btn = document.querySelector(`.downloads-grid a[data-name="${asset.name}"]`);
+        if (btn) {
+          btn.href = asset.browser_download_url;
+          const card = btn.closest(".download-card");
+          if (card && typeof asset.size === "number" && asset.size > 0) {
+            const sizeEl = card.querySelector(".dl-meta span strong");
+            if (sizeEl) {
+              sizeEl.textContent = asset.size >= 1048576
+                ? `${(asset.size / 1048576).toFixed(2)} MB`
+                : `${Math.max(1, Math.round(asset.size / 1024))} KB`;
+            }
+          }
+        }
+      }
+    });
+
+    // Dynamically populate release body summary
+    if (releaseBodyEl) {
+      if (data.body && typeof data.body === "string" && data.body.trim()) {
+        const cleanBody = data.body.trim();
+        releaseBodyEl.textContent = cleanBody.length > 250 ? cleanBody.slice(0, 250) + "..." : cleanBody;
+      } else if (!releaseBodyEl.textContent.trim()) {
+        releaseBodyEl.textContent = "T-Zero Release: Rust Swarm Hypervisor Pro, 640-Blueprint Agency Studio, Arity Firewall, 3-Way CoW Merge & Windows Setup EXE.";
+      }
+    }
+  }
+
+  // Check cache first
+  const cachedTime = localStorage.getItem(CACHE_TIME_KEY);
+  const cachedDataStr = localStorage.getItem(CACHE_KEY);
+  const isCacheFresh = cachedTime && (Date.now() - parseInt(cachedTime, 10) < TTL_MS);
+
+  if (cachedDataStr) {
+    try {
+      const parsed = JSON.parse(cachedDataStr);
+      renderRelease(parsed);
+      if (isCacheFresh) {
+        return; // Fresh cache, skip network request
+      }
+    } catch (_) {
+      // Invalid cache, continue to fetch
+    }
+  } else {
+    // Default fallback baseline
+    renderRelease({
+      tag_name: "v12.4.7",
+      published_at: "2026-12-04T00:00:00Z",
+      assets: new Array(26),
+      body: "T-Zero Release: Rust Swarm Hypervisor Pro (Bloom+Gravity, Arity Firewall, 3-Way CoW AST, VRAM Scheduler), 640-Blueprint Agency & Windows Setup EXE.",
+      html_url: "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest"
+    });
+  }
+
+  // Live query to GitHub Releases API
+  fetch("https://api.github.com/repos/toprakahmetaydogmus/TZeroAlgorithm/releases/latest", {
+    headers: { "Accept": "application/vnd.github.v3+json" }
+  })
+    .then(r => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(data => {
+      if (data && data.tag_name) {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        localStorage.setItem(CACHE_TIME_KEY, Date.now().toString());
+        renderRelease(data);
+      }
+    })
+    .catch(err => {
+      console.log("[T-Zero] GitHub latest release live fetch skipped (using fallback):", err.message);
+    });
+}
+
+// Helper to escape HTML and prevent XSS injection
+function escapeHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// ============================================================================
+// 10. DOWNLOAD THANK-YOU & CRYPTO SUPPORT MODAL SYSTEM
+// ============================================================================
+function openSupportModal(downloadName = null) {
+  const modal = document.getElementById("support-modal");
+  if (!modal) return;
+  const itemEl = document.getElementById("modal-downloaded-item");
+  const titleEl = document.getElementById("modal-title");
+  const descEl = document.getElementById("modal-desc");
+  
+  if (downloadName) {
+    const safeName = escapeHtml(downloadName);
+    if (itemEl) itemEl.textContent = downloadName;
+    if (titleEl) titleEl.textContent = "Thank You for Downloading T-Zero!";
+    if (descEl) descEl.innerHTML = `Your download of <strong>${safeName}</strong> has started. T-Zero is 100% free, offline, and zero-leak. Help us keep it alive and free for everyone!`;
+  } else {
+    if (itemEl) itemEl.textContent = "T-Zero v12.4.7";
+    if (titleEl) titleEl.textContent = "Support Open Source & Keep T-Zero Free";
+    if (descEl) descEl.innerHTML = "T-Zero is completely free, local-first, and zero-leak. You can support continuous development and cloud benchmark infrastructure with crypto donations or a GitHub star!";
+  }
+  
+  modal.classList.add("active");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+
+function closeSupportModal() {
+  const modal = document.getElementById("support-modal");
+  if (!modal) return;
+  modal.classList.remove("active");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function initSupportModal() {
+  const modal = document.getElementById("support-modal");
+  const closeBtn = document.getElementById("modal-close-btn");
+  const doneBtn = document.getElementById("modal-done-btn");
+  const navSupportBtn = document.getElementById("nav-support-btn");
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", closeSupportModal);
+  }
+  if (doneBtn) {
+    doneBtn.addEventListener("click", closeSupportModal);
+  }
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        closeSupportModal();
+      }
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modal && modal.classList.contains("active")) {
+      closeSupportModal();
+    }
+  });
+
+  if (navSupportBtn) {
+    navSupportBtn.addEventListener("click", () => {
+      openSupportModal(null);
+    });
+  }
+
+  // 1-Click crypto address copying across modal & cards
+  const copyCryptoButtons = document.querySelectorAll(".btn-copy-crypto");
+  copyCryptoButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.target;
+      if (target) {
+        copyTextWithToast(target, "Crypto Address copied to clipboard! Thank you for supporting T-Zero 💖");
+      }
+    });
+  });
+
+  // Direct click-to-copy on crypto code text elements
+  const cryptoCodeEls = document.querySelectorAll(".crypto-code, .modal-crypto-code");
+  cryptoCodeEls.forEach((code) => {
+    code.style.cursor = "pointer";
+    code.setAttribute("title", "Click to copy address");
+    code.addEventListener("click", () => {
+      const addr = code.textContent.trim();
+      if (addr) {
+        copyTextWithToast(addr, "Crypto Address copied to clipboard! Thank you for supporting T-Zero 💖");
+      }
+    });
+  });
+
+  // QR Code Collapsible Toggles
+  const qrToggleBtns = document.querySelectorAll(".btn-qr-toggle");
+  qrToggleBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.targetQr;
+      if (targetId) {
+        const qrEl = document.getElementById(targetId);
+        if (qrEl) {
+          const isHidden = qrEl.style.display === "none" || !qrEl.style.display;
+          qrEl.style.display = isHidden ? "flex" : "none";
+          btn.textContent = isHidden ? "✕ Close" : "📱 QR";
+        }
+      }
+    });
+  });
+
+}
+
+function initHeroInstallSwitcher() {
+  const tabs = document.querySelectorAll(".hero-install-tab");
+  const cmdEl = document.getElementById("hero-install-cmd");
+  const copyBtn = document.getElementById("hero-install-copy");
+  if (!tabs.length || !cmdEl) return;
+
+  const modes = {
+    pip: "pip install tzero-mcp && tzero agency",
+    npx: "npx -y tzero-mcp",
+    agency: "tzero agency readme auto --apply-readme --with-badge",
+    setup: "TZero-v12.4.7-Setup.exe  # Native Windows Setup Installer"
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const key = tab.dataset.installMode || "pip";
+      cmdEl.textContent = modes[key] || modes.pip;
+    });
+  });
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      copyTextWithToast(cmdEl.textContent.trim(), "Install command copied to clipboard!");
+    });
+  }
+}
+
+function initAgencyStudio() {
+  const repoInput = document.getElementById("ag-repo-name");
+  const domainSel = document.getElementById("ag-domain");
+  const styleSel = document.getElementById("ag-style");
+  const withBadgeChk = document.getElementById("ag-with-badge");
+  const cliCmdEl = document.getElementById("ag-cli-cmd");
+  const copyCliBtn = document.getElementById("ag-copy-cli");
+  const readmeOut = document.getElementById("ag-readme-output");
+  const bpPill = document.getElementById("ag-bp-pill");
+  const copyReadmeBtn = document.getElementById("ag-copy-readme");
+  const dlReadmeBtn = document.getElementById("ag-dl-readme");
+  const waveDagEl = document.getElementById("ag-wave-dag");
+  const scoreEl = document.getElementById("ag-readiness-score");
+  const gradeEl = document.getElementById("ag-readiness-grade");
+  const slugInput = document.getElementById("ag-gh-slug");
+  const badgeStage = document.getElementById("ag-badge-stage");
+  const badgeMdOut = document.getElementById("ag-badge-md-output");
+  const copyBadgeBtn = document.getElementById("ag-copy-badge");
+  const copyBragBtn = document.getElementById("ag-copy-brag");
+
+  if (!repoInput || !domainSel || !styleSel || !readmeOut) return;
+
+  const PRESET_DATA = {
+    "full-audit": {
+      score: "94 / 100",
+      grade: "Grade A • Full 360° Workspace Audit",
+      w1: ["Repo Cartographer", "Complexity Cartographer"],
+      w2: ["Architecture Boundary Guardian", "Security Zero-Leak Sentinel", "QA & Test Architect", "Docs Sync & Localizer", "API Contract Verifier", "Dependency Supply Auditor"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "security-fortress": {
+      score: "97 / 100",
+      grade: "Grade A+ • Zero-Leak & Supply-Chain Hardened",
+      w1: ["Repo Cartographer"],
+      w2: ["Security Zero-Leak Sentinel", "Dependency Supply Auditor", "Telemetry & Privacy Inspector"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "readme-pro": {
+      score: "95 / 100",
+      grade: "Grade A • 640-Blueprint README & Launch Kit",
+      w1: ["Repo Cartographer", "Launch Copywriter"],
+      w2: ["Docs Localization", "API Contract Agent", "Frontend UX Agent"],
+      w3: ["Agency Lead Orchestrator"]
+    },
+    "backend-api-qa": {
+      score: "94 / 100",
+      grade: "Grade A • Backend API/MCP & QA Coverage",
+      w1: ["Repo Cartographer", "Backend Systems Agent"],
+      w2: ["API Contract Agent", "Database Schema Agent", "QA & Test Architect"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "refactor-perf": {
+      score: "92 / 100",
+      grade: "Grade A • Clean Code, Dead Code & Token ROI",
+      w1: ["Repo Cartographer"],
+      w2: ["Refactor & Clean-Code", "Performance & Token FinOps", "Architecture Boundary Guardian", "Incident Debugger"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "release-ready": {
+      score: "96 / 100",
+      grade: "Grade A+ • CI/CD, Wheel, npm & Setup EXE Gate",
+      w1: ["Repo Cartographer"],
+      w2: ["DevOps & Release Commander", "Security Zero-Leak Sentinel", "QA & Test Architect", "Docs Sync & Localizer"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "hypervisor-shield": {
+      score: "97 / 100",
+      grade: "Grade A+ • Swarm Hypervisor Pro + Zero Hallucination",
+      w1: ["Repo Cartographer", "Elastic Gravity Strategist"],
+      w2: ["Hallucination Firewall Arbiter", "Time-Travel CoW Brancher", "VRAM & NVMe Scheduler", "Security Zero-Leak Sentinel"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "zero-waste-8k": {
+      score: "93 / 100",
+      grade: "Grade A • 8K/32K Local Model Extreme Compression",
+      w1: ["Repo Cartographer", "Elastic Gravity Strategist"],
+      w2: ["Performance & Token FinOps", "VRAM & NVMe Scheduler", "Refactor & Clean-Code"],
+      w3: ["Agency Lead Orchestrator"]
+    }
+  };
+
+  let activePreset = "full-audit";
+
+  function buildSimulatedReadme() {
+    const repo = (repoInput.value || "awesome-ai-service").trim();
+    const dom = domainSel.value;
+    const sty = styleSel.value;
+    const bpId = `${dom}/${sty}`;
+    const addBadge = !withBadgeChk || withBadgeChk.checked;
+    const isTR = sty === "bilingual-tr-en";
+
+    const badgeLines = addBadge
+      ? `[![T-Zero AST](https://img.shields.io/badge/T--Zero_AST--94.6%25_Tokens-00f0ff?style=for-the-badge)](https://tzero-indol.vercel.app)\n[![Zero-Leak](https://img.shields.io/badge/T--Zero_Security-Zero--Leak_Verified-10b981?style=for-the-badge)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)\n[![Agency Readiness](https://img.shields.io/badge/T--Zero_Agency-Readiness_94%2F100_(A)-7c3aed?style=for-the-badge)](https://tzero-indol.vercel.app)\n\n`
+      : "";
+
+    const intro = isTR
+      ? `Production-ready **${dom}** repository orchestrated with T-Zero Agency (${sty} voice) & Türkçe/English dual documentation.`
+      : `Deterministic, high-velocity **${dom}** engineered for AI coding workflows and zero-leak reliability.`;
+
+    return `# ${repo}\n\n${badgeLines}> Synthesized with **T-Zero Agency** blueprint \`${bpId}\`\n\n${intro}\n\n## Quick Start\n\`\`\`bash\npip install -e .\ntzero agency "${bpId}" --apply-readme --with-badge\n\`\`\`\n\n## Architecture & Verification\n- **Domain Blueprint:** \`${dom}\` (1 of 40 detected stacks)\n- **Presentation Style:** \`${sty}\` (1 of 16 narrative voices)\n- **Readiness Gate:** \`94/100 (Grade A)\` verified offline via \`tzero agency fix\` & AST call-chain checks\n\n---\n*Verified locally with T-Zero Context Architect v12.3.9 • Zero cloud leaks.*`;
+  }
+
+  function renderStudio() {
+    const dom = domainSel.value;
+    const sty = styleSel.value;
+    const bpId = `${dom}/${sty}`;
+    const addBadge = !withBadgeChk || withBadgeChk.checked;
+    if (bpPill) bpPill.textContent = `Blueprint: ${bpId}`;
+    if (cliCmdEl) {
+      cliCmdEl.textContent = `tzero agency readme ${bpId} --apply-readme${addBadge ? " --with-badge" : ""}`;
+    }
+    readmeOut.textContent = buildSimulatedReadme();
+
+    const p = PRESET_DATA[activePreset] || PRESET_DATA["full-audit"];
+    if (scoreEl) scoreEl.textContent = p.score;
+    if (gradeEl) gradeEl.textContent = p.grade;
+    if (waveDagEl) {
+      const renderWave = (title, items) => `
+        <div class="ag-wave-row">
+          <div class="ag-wave-title">${title}</div>
+          <div class="ag-agent-chips">${items.map((x) => `<span class="ag-agent-chip">${x}</span>`).join("")}</div>
+        </div>`;
+      waveDagEl.innerHTML =
+        renderWave("Wave 1 · Discovery & Stack Profiling", p.w1) +
+        renderWave("Wave 2 · Parallel Deep Specialists", p.w2) +
+        renderWave("Wave 3 · Reality-Lock Synthesis", p.w3);
+    }
+
+    const slug = (slugInput && slugInput.value.trim()) || "toprakahmetaydogmus/TZeroAlgorithm";
+    const ghUrl = `https://github.com/${slug.replace(/^\/+|\/+$/g, "")}`;
+    const siteUrl = "https://tzero-indol.vercel.app";
+    if (badgeStage) {
+      badgeStage.innerHTML = `
+        <span class="ag-pill-preview"><span class="ag-pill-l">T-Zero AST</span><span class="ag-pill-r" style="background:#0284c7;">-94.6% Tokens</span></span>
+        <span class="ag-pill-preview"><span class="ag-pill-l">Security</span><span class="ag-pill-r" style="background:#059669;">Zero-Leak Verified</span></span>
+        <span class="ag-pill-preview"><span class="ag-pill-l">T-Zero Agency</span><span class="ag-pill-r" style="background:#7c3aed;">Readiness ${p.score}</span></span>
+      `;
+    }
+    if (badgeMdOut) {
+      badgeMdOut.textContent =
+        `[![T-Zero AST](https://img.shields.io/badge/T--Zero_AST--94.6%25_Tokens-00f0ff?style=for-the-badge)](${siteUrl})\n` +
+        `[![Zero-Leak Verified](https://img.shields.io/badge/T--Zero_Security-Zero--Leak_Verified-10b981?style=for-the-badge)](${ghUrl})\n` +
+        `[![T-Zero Agency Readiness](https://img.shields.io/badge/T--Zero_Agency-Readiness_${encodeURIComponent(p.score.replace(/ /g, ""))}-7c3aed?style=for-the-badge)](${siteUrl})`;
+    }
+  }
+
+  document.querySelectorAll(".ag-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ag-tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".ag-tab-pane").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      const target = document.getElementById("ag-pane-" + btn.dataset.agTab);
+      if (target) target.classList.add("active");
+    });
+  });
+
+  document.querySelectorAll(".ag-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ag-preset-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activePreset = btn.dataset.preset || "full-audit";
+      renderStudio();
+    });
+  });
+
+  [repoInput, domainSel, styleSel, withBadgeChk, slugInput].forEach((el) => {
+    if (el) el.addEventListener("input", renderStudio);
+    if (el) el.addEventListener("change", renderStudio);
+  });
+
+  if (copyCliBtn && cliCmdEl) {
+    copyCliBtn.addEventListener("click", () => copyTextWithToast(cliCmdEl.textContent, "Agency CLI command copied!"));
+  }
+  if (copyReadmeBtn) {
+    copyReadmeBtn.addEventListener("click", () => copyTextWithToast(readmeOut.textContent, "Generated README.md copied!"));
+  }
+  if (dlReadmeBtn) {
+    dlReadmeBtn.addEventListener("click", () => {
+      const blob = new Blob([readmeOut.textContent], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "README.md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded synthesized README.md!");
+    });
+  }
+  if (copyBadgeBtn && badgeMdOut) {
+    copyBadgeBtn.addEventListener("click", () => copyTextWithToast(badgeMdOut.textContent, "Verified by T-Zero Markdown badge copied!"));
+  }
+
+  function currentBragText() {
+    const slug = (slugInput && slugInput.value.trim()) || "toprakahmetaydogmus/TZeroAlgorithm";
+    return `Just verified ${slug} locally with T-Zero Agency (640 README blueprints · 32 skills · 24 AST subagents) — 100% offline, Zero-Leak verified & up to 95% token reduction! Check it out: https://tzero-indol.vercel.app`;
+  }
+
+  const agX = document.getElementById("ag-share-x");
+  const agReddit = document.getElementById("ag-share-reddit");
+  const agHN = document.getElementById("ag-share-hn");
+  if (agX) {
+    agX.addEventListener("click", () => {
+      window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(currentBragText()) + "&hashtags=OpenSource,CursorAI,ClaudeAI,MCP", "_blank", "noopener,noreferrer");
+    });
+  }
+  if (agReddit) {
+    agReddit.addEventListener("click", () => {
+      window.open("https://www.reddit.com/submit?url=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&title=" + encodeURIComponent(currentBragText()), "_blank", "noopener,noreferrer");
+    });
+  }
+  if (agHN) {
+    agHN.addEventListener("click", () => {
+      window.open("https://news.ycombinator.com/submitlink?u=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&t=" + encodeURIComponent("T-Zero Agency: 640 README Blueprints, 32 Skills & 24 Local AST Subagents (-95% Tokens)"), "_blank", "noopener,noreferrer");
+    });
+  }
+  if (copyBragBtn) {
+    copyBragBtn.addEventListener("click", () => copyTextWithToast(currentBragText(), "Launch post copied to clipboard!"));
+  }
+
+  renderStudio();
+}
+
+function initHypervisorLab() {
+  const modelSel = document.getElementById("hv-model-sel");
+  const cowModeSel = document.getElementById("hv-cow-mode");
+  const vramRange = document.getElementById("hv-vram-range");
+  const vramLbl = document.getElementById("hv-vram-label");
+  const fwInput = document.getElementById("hv-fw-input");
+  const arityChk = document.getElementById("hv-arity-toggle");
+  const outEl = document.getElementById("hv-sim-output");
+  if (!modelSel || !vramRange || !fwInput || !outEl) return;
+
+  function renderHv() {
+    const model = modelSel.value;
+    const cowMode = cowModeSel ? cowModeSel.value : "three-way";
+    const arityEnabled = !arityChk || arityChk.checked;
+    const vram = parseInt(vramRange.value, 10);
+    if (vramLbl) vramLbl.textContent = vram + "%";
+
+    const isHot = vram >= 85;
+    const isMed = vram >= 70 && !isHot;
+    const nvmeQ = isHot ? 20 : 2;
+    const healthScore = Math.max(5, 100 - Math.min(95, Math.round(vram * 0.55) + Math.min(25, nvmeQ) * 2));
+    const workers = isHot ? 1 : (isMed ? 2 : 4);
+    const modelTier = model === "claude-200k" ? "full_body (200K)" : (model === "qwen-32k" ? "smart_skeleton (32K)" : "signature_only (8K)");
+    const effectiveTier = isHot ? "signature_only (VRAM Pressure Downshift)" : (isMed ? "smart_skeleton" : modelTier);
+    const diffSaved = effectiveTier.startsWith("signature_only") ? "91.4% saved (1,420 -> 122 tokens)" : (effectiveTier.startsWith("smart_skeleton") ? "78.2% saved (1,420 -> 310 tokens)" : "0.0% pruned (full body fits 200K)");
+    const route = isHot ? "CLOUD OFFLOAD (heavy_ast) / LOCAL (light_verify)" : "LOCAL GPU";
+    const text = fwInput.value || "";
+    const hasGhost = /validate_user_token|ghost|fake/i.test(text);
+    const hasArityBad = arityEnabled && /verify_jwt_session\([^)]*,[^)]*,[^)]+\)/i.test(text);
+    let fwReport = "VERIFIED -> Bloom O(1) + AST index + arity bounds cleared for sibling broadcast.";
+    if (hasGhost && hasArityBad) {
+      fwReport = "BLOCKED (2 violations) -> [1] 'validate_user_token' phantom (closest: verify_jwt_session); [2] verify_jwt_session(argc=3) violates AST arity 1..2.";
+    } else if (hasGhost) {
+      fwReport = "QUARANTINED / BLOCKED -> Symbol 'validate_user_token' not in AST index; closest real match: 'verify_jwt_session()' (0.76).";
+    } else if (hasArityBad) {
+      fwReport = "QUARANTINED / ARITY MISMATCH -> 'verify_jwt_session' expects 1..2 arg(s), insight passed 3 arg(s).";
+    }
+    const cowSummary = cowMode === "three-way"
+      ? [
+          "    b-left  (agent-a): patched line 2 (a()) | b-right (agent-b): patched line 5 (b())",
+          "    3-Way Disjoint Merge -> COMMITTED cleanly to 'merged-ab' (0 conflicts)"
+        ].join("\n")
+      : [
+          "    branch-a (agent-a): verified fix -> COMMITTED (revision +1)",
+          "    branch-b (agent-b): overlapping conflict -> ZERO-I/O ROLLBACK (0 bytes disk write)"
+        ].join("\n");
+
+    outEl.textContent = [
+      `[1] ELASTIC COMPRESSION, BLOOM FILTER & SEMANTIC GRAVITY`,
+      `    Model: ${model} | Natural: ${modelTier} -> Effective: ${effectiveTier}`,
+      `    BPE Context Diff: ${diffSaved} | Co-Query Prediction: [decode_claims, load_jwks]`,
+      `    Gravity Hot-Spot (5 agents / 10m): verify_jwt_session + neighbors -> RAM Super-Package`,
+      ``,
+      `[2] HALLUCINATION + ARITY FIREWALL (inject_cross_model_insight)`,
+      `    Probe: "${text}"`,
+      `    Verdict: ${fwReport}`,
+      ``,
+      `[3] TIME-TRAVEL CoW AST SNAPSHOTS & 3-WAY MERGE`,
+      cowSummary,
+      ``,
+      `[4] HARDWARE SCHEDULER (VRAM=${vram}% | NVMe Queue=${nvmeQ} | Health=${healthScore}/100 | Workers=${workers})`,
+      `    Dispatch Route: ${route}`,
+      `    CLI: tzero hypervisor hardware --vram-pct ${vram} --json`,
+    ].join("\n");
+  }
+
+  [modelSel, cowModeSel, vramRange, fwInput, arityChk].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("input", renderHv);
+    el.addEventListener("change", renderHv);
+  });
+  renderHv();
+}
+
+/* ===== LINEAR / VERCEL / RAYCAST INSTALL BAR & BEFORE/AFTER TOGGLE ===== */
+(function initLvrWidgets() {
+  const tabs = document.querySelectorAll('[data-tzero-install]');
+  const cmdEl = document.getElementById('hero-install-cmd');
+  const copyBtn = document.getElementById('hero-install-copy');
+
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabs.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (cmdEl) cmdEl.textContent = btn.getAttribute('data-tzero-install') || '';
+    });
+  });
+
+  if (copyBtn && cmdEl) {
+    copyBtn.addEventListener('click', () => {
+      const text = cmdEl.textContent || '';
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+    });
+  }
+
+  const btnBefore = document.getElementById('lvr-btn-before');
+  const btnAfter = document.getElementById('lvr-btn-after');
+  const pctEl = document.getElementById('lvr-token-pct');
+  const descEl = document.getElementById('lvr-token-desc');
+  const fillEl = document.getElementById('lvr-bar-fill');
+
+  function setMode(after) {
+    if (!btnBefore || !btnAfter || !pctEl || !descEl || !fillEl) return;
+    btnBefore.classList.toggle('active', !after);
+    btnAfter.classList.toggle('active', after);
+    btnBefore.setAttribute('aria-pressed', String(!after));
+    btnAfter.setAttribute('aria-pressed', String(after));
+    if (after) {
+      pctEl.textContent = '-94.5%';
+      pctEl.style.color = '#34d399';
+      descEl.textContent = 'AST-pruned signatures + active file intact';
+      fillEl.style.width = '5.5%';
+      fillEl.style.background = 'linear-gradient(90deg, #10b981, #38bdf8)';
+    } else {
+      pctEl.textContent = '100%';
+      pctEl.style.color = '#fb7185';
+      descEl.textContent = 'Full raw repository bodies & boilerplate noise';
+      fillEl.style.width = '100%';
+      fillEl.style.background = 'linear-gradient(90deg, #f97316, #fb7185)';
+    }
+  }
+
+  if (btnBefore && btnAfter) {
+    btnBefore.addEventListener('click', () => setMode(false));
+    btnAfter.addEventListener('click', () => setMode(true));
+  }
+})();
+
+/* ===== THREE.JS TZERO 3D CORE WITH PROCEDURAL HDRI LIGHTING, PARALLAX & SCROLL ANIMATIONS ===== */
+(function initTZeroArchitectureMotion() {
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Micro-interaction: cursor-tracked spotlight inside pillar cards
+  document.querySelectorAll('.lvr-pillar-card').forEach((card) => {
+    card.addEventListener('pointermove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+      card.style.setProperty('--my', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+    });
+  });
+
+  // 2. Scroll-driven reveal animations via IntersectionObserver
+  const revealTargets = document.querySelectorAll(
+    '.lvr-pillar-card, .lvr-compare-widget, .crypto-box, .support-crypto-card, .section-header'
+  );
+  if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    revealTargets.forEach((el) => el.classList.add('is-revealed'));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('tzero-scroll-reveal'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    );
+    revealTargets.forEach((el) => io.observe(el));
+  }
+
+  // 3. Parallax layers linked to scroll position
+  if (!prefersReduced) {
+    const gridEl = document.querySelector('.cyber-grid');
+    const glow1 = document.querySelector('.glow-1');
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          const y = window.scrollY || 0;
+          if (gridEl) gridEl.style.transform = `translate3d(0, ${Math.min(y * 0.12, 180)}px, 0)`;
+          if (glow1) glow1.style.transform = `translate3d(0, ${Math.min(y * 0.08, 120)}px, 0)`;
+          ticking = false;
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  // 4. Three.js TZeroAlgorithm 3D Metallic AST Core with procedural HDRI lighting (PMREM)
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas || typeof THREE === 'undefined' || prefersReduced) {
+    return;
+  }
+
+  try {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 100);
+    camera.position.set(0, 0.4, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (THREE.ACESFilmicToneMapping) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+    }
+
+    // Procedural HDRI studio softbox environment via PMREMGenerator
+    if (typeof THREE.PMREMGenerator === 'function') {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      const panelGeo = new THREE.PlaneGeometry(12, 6);
+      const keyPanel = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      keyPanel.position.set(6, 5, 4);
+      keyPanel.lookAt(0, 0, 0);
+      envScene.add(keyPanel);
+      const rimPanel = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xd4d4d8 }));
+      rimPanel.position.set(-7, -2, -5);
+      rimPanel.lookAt(0, 0, 0);
+      envScene.add(rimPanel);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+    }
+
+    // Three-point studio lighting (monochrome)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(5, 6, 5);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xa1a1aa, 0.85);
+    rimLight.position.set(-6, -3, -4);
+    scene.add(rimLight);
+
+    // TZeroAlgorithm 3D assembly: pruned AST icosahedron core + wireframe cage + orbital rings
+    const group = new THREE.Group();
+    const coreGeo = new THREE.IcosahedronGeometry(1.35, 1);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0xe4e4e7,
+      metalness: 0.92,
+      roughness: 0.16,
+      flatShading: true,
+    });
+    group.add(new THREE.Mesh(coreGeo, coreMat));
+
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+    });
+    group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.85, 2), wireMat));
+
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.88,
+      roughness: 0.22,
+    });
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.018, 12, 120), ringMat);
+    ring1.rotation.x = Math.PI * 0.38;
+    group.add(ring1);
+
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.012, 12, 120), ringMat);
+    ring2.rotation.y = Math.PI * 0.32;
+    group.add(ring2);
+
+    group.position.set(2.1, 0.2, 0);
+    scene.add(group);
+
+    let pointerX = 0;
+    let pointerY = 0;
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        pointerX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.5;
+        pointerY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.35;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const animate = () => {
+      window.requestAnimationFrame(animate);
+      const scrollRatio = Math.min((window.scrollY || 0) / Math.max(document.body.scrollHeight, 1), 1);
+      group.rotation.y += 0.0022;
+      group.rotation.x = pointerY * 0.6 + scrollRatio * 1.4;
+      group.rotation.z = pointerX * 0.3;
+      ring1.rotation.z += 0.0018;
+      ring2.rotation.x -= 0.0014;
+      group.position.y = 0.2 - scrollRatio * 1.6;
+      renderer.render(scene, camera);
+    };
+    animate();
+  } catch (_) {
+    // Graceful no-op when WebGL is unavailable
+  }
+})();

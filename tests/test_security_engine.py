@@ -5,7 +5,7 @@ Tests for T-Zero Unified Zero-Leak & Shannon Entropy Security Engine.
 
 import ast
 import unittest
-from tzero_security import (
+from tzero.tzero_security import (
     calculate_shannon_entropy,
     ZeroLeakEngine,
     SECRET_RULES,
@@ -99,12 +99,36 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         findings = ZeroLeakEngine.scan_text(sample)
         self.assertEqual(len(findings), 0, "Placeholder keys must not trigger false positives")
 
+    def test_provider_token_with_demo_or_mock_is_not_a_placeholder(self):
+        for word in ("demo", "mock"):
+            token = "sk-" + "aB3x" * 6 + word + "9Zq2" * 4
+            source = f'api_key = "{token}"'
+            self.assertTrue(ZeroLeakEngine.scan_text(source))
+            self.assertNotIn(token, ZeroLeakEngine.sanitize_text(source))
+
+    def test_placeholder_in_variable_name_does_not_hide_real_value(self):
+        token = "sk-" + "aB3x" * 10
+        source = f'demo_api_key = "{token}"'
+        self.assertTrue(ZeroLeakEngine.scan_text(source))
+        self.assertNotIn(token, ZeroLeakEngine.sanitize_text(source))
+
     def test_shannon_entropy_anomaly_detection(self):
         # A 48-character completely random high-entropy token without any standard provider prefix
         sample = 'custom_secret = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"'
         findings = ZeroLeakEngine.scan_text(sample, check_entropy=True)
         self.assertGreaterEqual(len(findings), 1)
         self.assertTrue(any(f.is_entropy_anomaly for f in findings))
+
+    def test_entropy_detection_accepts_base64_slash_tokens(self):
+        # Base64 alphabet includes '/', so random 32-byte keys often contain it.
+        sample = 'custom_secret = "q7X9mLz2vBw4kP8jR5tY1nEa/BcDe/FgHiJkLmNoPqRsTuVw=="'
+        findings = ZeroLeakEngine.scan_text(sample, check_entropy=True)
+        self.assertTrue(any(f.is_entropy_anomaly for f in findings))
+
+    def test_entropy_detection_skips_absolute_paths(self):
+        sample = 'bundle = "/usr/local/share/SomeMixedCase/ResourcePath/Assets/index"'
+        findings = ZeroLeakEngine.scan_text(sample, check_entropy=True)
+        self.assertFalse(any(f.is_entropy_anomaly for f in findings))
 
     def test_sanitize_text(self):
         raw = 'my_key = "sk-1234567890abcdef1234567890abcdef1234"\ndb = "postgres://root:secret@localhost/db"'
@@ -152,6 +176,130 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         providers = [f.provider for f in findings]
         self.assertIn("NPM", providers)
         self.assertIn("Perplexity", providers)
+
+    def test_git_sha_and_sha256_hex_are_not_entropy_secrets(self):
+        sha40 = "0123456789abcdef0123456789abcdef01234567"
+        sha64 = "a3f5c9e1b7d2f8a4c6e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4"
+        text = f'commit = "{sha40}"\ndigest = "{sha64}"\n'
+        findings = ZeroLeakEngine.scan_text(text, check_entropy=True)
+        self.assertFalse(any(f.is_entropy_anomaly for f in findings))
+
+    def test_context_boost_raises_confidence_for_secret_named_vars(self):
+        token = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"
+        boosted = ZeroLeakEngine.scan_text(f'session_token = "{token}"', check_entropy=True)
+        plain = ZeroLeakEngine.scan_text(f'value = "{token}"', check_entropy=True)
+        boosted_ent = [f for f in boosted if f.is_entropy_anomaly]
+        plain_ent = [f for f in plain if f.is_entropy_anomaly]
+        self.assertTrue(boosted_ent and plain_ent)
+        self.assertGreater(boosted_ent[0].confidence, plain_ent[0].confidence)
+        self.assertEqual(boosted_ent[0].confidence, 0.9)
+
+    def test_hash_or_fixture_context_skips_entropy_anomaly(self):
+        token = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"
+        for line in (f'checksum = "{token}"', f'uuid = "{token}"', f'mock_name = "{token}"'):
+            findings = ZeroLeakEngine.scan_text(line, check_entropy=True)
+            self.assertFalse(any(f.is_entropy_anomaly for f in findings), line)
+
+    def test_scan_workspace_skips_lockfiles_and_excludes_tests_by_default(self):
+        import os
+        import tempfile
+
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "src"))
+            os.makedirs(os.path.join(tmp, "tests"))
+            os.makedirs(os.path.join(tmp, "fixtures"))
+            with open(os.path.join(tmp, "src", "app.py"), "w", encoding="utf-8") as fh:
+                fh.write("CLEAN = 1\n")
+            with open(os.path.join(tmp, "package-lock.json"), "w", encoding="utf-8") as fh:
+                fh.write('{"token": "' + key + '"}\n')
+            with open(os.path.join(tmp, "src", "app.test.ts"), "w", encoding="utf-8") as fh:
+                fh.write(f'const k = "{key}";\n')
+            with open(os.path.join(tmp, "tests", "test_app.py"), "w", encoding="utf-8") as fh:
+                fh.write(f'KEY = "{key}"\n')
+            with open(os.path.join(tmp, "fixtures", "data.json"), "w", encoding="utf-8") as fh:
+                fh.write('{"key": "' + key + '"}\n')
+
+            default = ZeroLeakEngine.scan_workspace(tmp)
+            self.assertTrue(default["clean"], default["violations"])
+
+            included = ZeroLeakEngine.scan_workspace(tmp, include_tests=True)
+            self.assertFalse(included["clean"])
+            files = {os.path.basename(v["file"]) for v in included["violations"]}
+            self.assertIn("test_app.py", files)
+            self.assertIn("app.test.ts", files)
+            self.assertIn("data.json", files)
+            # Lockfiles stay excluded even when tests are included.
+            self.assertNotIn("package-lock.json", files)
+
+    def test_mask_secret_format(self):
+        self.assertEqual(ZeroLeakEngine.mask_secret("sk-1234567890abcdef1234abcd"), "sk-****...****abcd")
+        self.assertEqual(ZeroLeakEngine.mask_secret("AKIAIOSFODNN7EXAMPLE"), "AKI****...****MPLE")
+        self.assertEqual(ZeroLeakEngine.mask_secret("ab"), "****")
+        self.assertEqual(ZeroLeakEngine.mask_secret(""), "****")
+
+    def test_findings_never_expose_plaintext_in_preview_or_masked(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        findings = ZeroLeakEngine.scan_text(f'API_KEY = "{key}"')
+        self.assertTrue(findings)
+        for f in findings:
+            self.assertNotIn(key, f.preview)
+            self.assertNotIn(key, f.masked_value)
+            self.assertTrue(f.masked_value.startswith("sk-****...****"))
+            self.assertTrue(f.masked_value.endswith(key[-4:]))
+        res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
+        self.assertNotIn(key, str(res))
+
+    def test_scan_files_map_reports_confidence(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
+        self.assertTrue(res["violations"])
+        self.assertIn("confidence", res["violations"][0])
+        self.assertGreater(res["violations"][0]["confidence"], 0.9)
+
+    def test_inline_tzero_ignore_allowlist(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        plain = f'API_KEY = "{key}"'
+        ignored_py = f'API_KEY = "{key}"  # tzero:ignore'
+        ignored_js = f'const apiKey = "{key}"; // tzero:ignore'
+        ignored_block = f'const apiKey = "{key}"; /* tzero:ignore legacy test key */'
+        self.assertTrue(ZeroLeakEngine.scan_text(plain))
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_py), [])
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_js), [])
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_block), [])
+
+    def test_inline_ignore_only_affects_its_own_line(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        text = f'A = "{key}"  # tzero:ignore\nB = "{key}"\n'
+        findings = ZeroLeakEngine.scan_text(text)
+        self.assertTrue(findings)
+        self.assertTrue(all(f.line_no == 2 for f in findings))
+
+    def test_extended_provider_rules(self):
+        samples = {
+            "GitLab": 'GITLAB = "glpat-AbCdEfGhIjKlMnOpQrStUvWx"',
+            "GitHub": 'GH = "ghs_1234567890abcdefghijklmnopqrstuvwxyz"',
+            "AWS": 'AWS = "ASIA1234567890ABCDEF"',
+            "Google": 'GOOG = "ya29.a0AfH6SMBxYz1234567890abcdefghijklmnop"',
+            "Stripe": 'STRIPE = "sk_test_1234567890abcdefghijklmnop"',
+            "SendGrid": 'SG = "SG.' + "a" * 22 + "." + "Q" * 43 + '"',
+            "Twilio": 'TW = "SK' + '0123456789abcdef0123456789abcdef"',
+            "Docker": 'DOCKER = "dckr_pat_AbCdEfGhIjKlMnOpQrStUvWx"',
+            "PyPI": 'PYPI = "pypi-AgEIcHlwaS5vcmcAbCdEfGhIjKlMnOpQrStUvWxYz012345"',
+            "DigitalOcean": 'DO = "dop_v1_' + "a" * 64 + '"',
+            "Linear": 'LIN = "lin_api_' + "a" * 40 + '"',
+            "Supabase": 'SUPA = "sbp_' + "a" * 40 + '"',
+            "Webhook": 'SLACK = "https://hooks.slack.com/services/' + 'T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"',
+        }
+        for provider, sample in samples.items():
+            findings = ZeroLeakEngine.scan_text(sample, check_entropy=False)
+            self.assertIn(provider, [f.provider for f in findings], provider)
+
+    def test_discord_webhook_requires_snowflake_id(self):
+        real = 'DISCORD = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"'
+        fake = 'DISCORD = "https://discord.com/api/webhooks/123/abc"'
+        self.assertIn("Webhook", [f.provider for f in ZeroLeakEngine.scan_text(real, check_entropy=False)])
+        self.assertNotIn("Webhook", [f.provider for f in ZeroLeakEngine.scan_text(fake, check_entropy=False)])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 {
   "name": "tzero-mcp",
-  "version": "10.8.0",
-  "description": "Deterministic AST Context Compressor, 95% Token Reducer & 20-Tool MCP Server for Cursor, Claude Desktop & Copilot",
+  "mcpName": "io.github.toprakahmetaydogmus/tzero",
+  "version": "12.4.7",
+  "description": "Deterministic AST Context Compressor, 95% Token Reducer & 22-Tool MCP Server for Cursor, Claude Desktop & Copilot",
   "main": "index.js",
   "types": "index.d.ts",
   "type": "commonjs",
@@ -28,6 +29,7 @@
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "LICENSE",
+    "NOTICE",
     "package.json"
   ],
   "bin": {
@@ -62,27 +64,36 @@
     "context-window",
     "ai-coding",
     "antigravity",
-    "windsurf"
+    "windsurf",
+    "code-analysis",
+    "developer-tools",
+    "rag",
+    "vector-database",
+    "security",
+    "secret-scanner",
+    "memory",
+    "documentation",
+    "context-engineering"
   ],
-  "author": "Toprak Ahmet Aydoğmuş (Siber Akademi) <siberakademi@org.tr> (https://github.com/toprakahmetaydogmus)",
+  "author": "Toprak Ahmet Aydoğmuş (Siber Akademi) <toprakahmetaydogmus0@gmail.com> (https://github.com/toprakahmetaydogmus)",
   "contributors": [
     {
       "name": "Toprak Ahmet Aydoğmuş",
-      "email": "siberakademi@org.tr",
+      "email": "toprakahmetaydogmus0@gmail.com",
       "url": "https://github.com/toprakahmetaydogmus"
     },
     {
       "name": "Siber Akademi Core Team",
-      "email": "contact@siberakademi.org.tr",
       "url": "https://github.com/toprakahmetaydogmus"
     }
   ],
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "bugs": {
     "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/issues"
   },
   "homepage": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm#readme",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

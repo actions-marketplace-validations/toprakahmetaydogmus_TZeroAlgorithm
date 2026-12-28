@@ -1,25 +1,9 @@
 # TZeroAlgorithm - Antigravity Workspace Guide
 
-Hoş geldiniz! Bu proje **T-Zero (Token Zero)** kurumsal seviye context mühendisliği, AST kod sıkıştırma ve sıfır-sızıntı (Zero-Leak) güvenlik motorudur.
 
----
+## Temel Komutlar ve Testler
 
-## 📱 Uzaktan Erişim (Antigravity Remote / Telefon & Web)
-
-Bu proje Google Antigravity için resmi workspace olarak yapılandırılmıştır:
-- **Web / Telefon Bağlantı Adresi:** [https://antigravity.google.com](https://antigravity.google.com)
-- **Hesap:** `siberakademi@org.tr` (Authorized Account)
-- **Uzak Cihaz / Instance:** `toprak-zero-vertex`
-- **Workspace:** `TZeroAlgorithm`
-- **Daemon Durumu:** `agy --remote-control status` veya `agy remote-control status`
-
-Telefonunuzdan veya herhangi bir tarayıcıdan `https://antigravity.google.com` adresine girdiğinizde doğrudan `toprak-zero-vertex` makinesini ve bu `TZeroAlgorithm` workspace'ini seçerek sohbet edebilir, kod yazabilir, testleri çalıştırabilir ve düzenlemeleri canlı olarak uygulayabilirsiniz.
-
----
-
-## 🛠 Temel Komutlar ve Testler
-
-- **Tüm Testleri Çalıştırma (105 Test, 100% Pass):**
+- **Tüm Testleri Çalıştırma (1094 Test, 100% Pass):**
   ```powershell
   python -m unittest discover tests -v
   ```
@@ -27,7 +11,11 @@ Telefonunuzdan veya herhangi bir tarayıcıdan `https://antigravity.google.com` 
   ```powershell
   tzero --help
   python tzero_v3.py --tree . --out tree.txt
+  tzero share
   ```
+- **Yapay Zeka ve Ajanlar İçin Proje İnceleme Rehberi:**
+  - [AI_INSPECTION.md](file:///c:/Users/topra_n3vq63d/.gemini/antigravity-ide/scratch/TZeroAlgorithm/AI_INSPECTION.md)
+  - [llms.txt](file:///c:/Users/topra_n3vq63d/.gemini/antigravity-ide/scratch/TZeroAlgorithm/llms.txt)
 - **Masaüstü Arayüzü (GUI):**
   ```powershell
   tzero-gui
@@ -44,7 +32,7 @@ Telefonunuzdan veya herhangi bir tarayıcıdan `https://antigravity.google.com` 
 
 ---
 
-## 🔒 Güvenlik ve Kurallar
+## Güvenlik ve Kurallar
 
 1. **%100 Ücretsiz:** Hiçbir harici ücretli API kullanılmaz; tüm AST, BM25 ve token hesaplama araçları yerel/çevrimdışı çalışır.
 2. **Sıfır-Sızıntı (Zero-Leak):** Gizli anahtarlar, tokenlar veya kimlik bilgileri commit edilmez veya dışarı sızdırılmaz.

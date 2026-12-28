@@ -1,0 +1,77 @@
+name: Publish to Hugging Face Space
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-space-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+'on':
+  push:
+    branches:
+      - main
+    paths:
+      - 'huggingface-space/**'
+      - 'tzero/__init__.py'
+      - 'tzero/tzero_features.py'
+      - 'tzero/tzero_security.py'
+      - 'tzero/tzero_pc_fixer.py'
+      - '.github/workflows/publish-huggingface.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  hf-space-publish:
+    name: Sync T-Zero Space to Hugging Face
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade pip huggingface_hub
+
+      - name: Stage and upload huggingface-space to Space repository
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python -c "
+          import os, pathlib, shutil, sys, tomllib
+          from huggingface_hub import HfApi
+
+          token = os.environ.get('HF_TOKEN', '').strip()
+          if not token:
+              print('::notice::HF_TOKEN secret is not configured; skipping Hugging Face Space sync.')
+              sys.exit(0)
+
+          with open('pyproject.toml', 'rb') as f:
+              version = tomllib.load(f)['project']['version']
+
+          stage = pathlib.Path('.hf_staging')
+          if stage.exists():
+              shutil.rmtree(stage)
+          shutil.copytree('huggingface-space', stage, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store'))
+
+          tzero_dst = stage / 'tzero'
+          tzero_dst.mkdir(parents=True, exist_ok=True)
+          for fname in ('__init__.py', 'tzero_features.py', 'tzero_security.py', 'tzero_pc_fixer.py'):
+              shutil.copy2(pathlib.Path('tzero') / fname, tzero_dst / fname)
+          api = HfApi(token=token)
+          api.upload_folder(
+              folder_path=str(stage),
+              repo_id='toprakke4/tzero-token-reducer',
+              repo_type='space',
+              commit_message=f'Sync T-Zero v{version} Hugging Face Space (bundled pure-Python core)',
+              delete_patterns=['tzero/**'],
+              ignore_patterns=['__pycache__/**', '*.pyc', '.DS_Store'],
+          )
+          shutil.rmtree(stage)
+          print(f'Successfully synced toprakke4/tzero-token-reducer to v{version}')
+          "

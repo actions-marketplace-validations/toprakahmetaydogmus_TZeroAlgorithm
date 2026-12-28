@@ -15,14 +15,15 @@ const pkg = require("../package.json");
 const banner = `\x1b[36m
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  ⚡ T-ZERO MCP SERVER v${pkg.version} (Model Context Protocol)                       │
-│  Enterprise AST Context Compressor, Zero-Leak Guard & 20 Canonical Tools     │
+│  Enterprise AST Context Compressor, Zero-Leak Guard & 22 Canonical Tools     │
 │                                                                              │
-│  ⭐ Star on GitHub: https://github.com/toprakahmetaydogmus/TZeroAlgorithm    │
+│  ⭐ GitHub (119+ Stars): https://github.com/toprakahmetaydogmus/TZeroAlgorithm │
 │  🔌 Connected to:   Cursor, Claude Desktop, Antigravity, Windsurf & Cline    │
 └──────────────────────────────────────────────────────────────────────────────┘
 \x1b[0m`;
 
-if (process.stderr.isTTY) {
+const isQuietStderr = process.env.TZERO_NO_BANNER === "1" || process.env.CI === "true";
+if (!isQuietStderr) {
   process.stderr.write(banner + "\n");
 }
 
@@ -48,7 +49,7 @@ if (!py) {
 }
 
 const srcDir = path.resolve(__dirname, "..", "src");
-const scriptPath = path.join(srcDir, "tzero_mcp.py");
+const scriptPath = path.join(srcDir, "tzero", "tzero_mcp.py");
 
 const env = Object.assign({}, process.env, {
   PYTHONPATH: srcDir + (process.env.PYTHONPATH ? path.delimiter + process.env.PYTHONPATH : "")

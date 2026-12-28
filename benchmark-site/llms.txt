@@ -1,0 +1,80 @@
+# T-Zero (Token Zero) Context Architect, MCP Suite & T-Zero Agency
+v12.4.7 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
+> Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
+> Live Playground & Benchmark: https://tzero-indol.vercel.app | PyPI: https://pypi.org/project/tzero-mcp/ | npm: https://www.npmjs.com/package/tzero-mcp
+
+## Executive Summary
+T-Zero is a 100% free, local-first, deterministic AST codebase context compressor, canonical Model Context Protocol (MCP) server, and autonomous **T-Zero Agency** studio designed for AI coding assistants (Cursor, Claude Desktop, Claude Code, Windsurf, Copilot, Antigravity).
+
+Core capabilities:
+- **85%–95% Token Reduction:** Deterministic AST signature extraction preserves types, classes, docstrings, imports, and interface contracts while pruning implementation bodies.
+- **T-Zero Agency Studio (Upgraded in v12.4.0):** 640 README Blueprints (40 domains x 16 styles), 32 executable SKILL.md modules, 24 deep 3-wave AST subagent templates, 8 1-click EN/TR presets, 0–100 Readiness scoring, AST-verified `AgencyAutoHealer` (`tzero agency fix`), `tzero agency pr-review`, personalized Verified Badges & Share Kits (`tzero agency brag`), and Swarm Hypervisor Pro (Bloom + Gravity prediction, Arity Firewall, Step-Rewind & 3-Way CoW Merge, VRAM/NVMe Health Scheduler).
+- **100% Zero-Leak Security Certified:** Local Shannon entropy scanner (H >= 4.75), 180-Tier Anti-REA Shield, OS Keyring vault integration, zero telemetry.
+- **0.0% Hallucination Rate:** Pre-flight reality lock validates imports and function call signatures directly against the live workspace AST.
+
+## Quick Start for Developers & AI Agents
+
+### 1. Installation
+```bash
+# Option A: via pip (Python 3.10+)
+pip install tzero-mcp
+
+# Option B: via npm / npx
+npx -y tzero-mcp
+
+# Option C: Native Windows Setup Installer (no Python needed)
+# Download TZero-v12.4.7-Setup.exe from GitHub Releases
+
+# Option D: 1-Click Auto-Configure installed IDEs
+tzero install-ide
+```
+
+### 2. Configure as an MCP Server (`~/.cursor/mcp.json` / `claude_desktop_config.json`)
+```json
+{
+  "mcpServers": {
+    "tzero": {
+      "command": "python",
+      "args": ["-m", "tzero.tzero_mcp"]
+    }
+  }
+}
+```
+
+### 3. Essential CLI Commands
+- `tzero agency` : Auto-profile repo, synthesize tailored README from 640 blueprints, run multi-agent readiness audit (`tzero agency pr-review` for PR diffs).
+- `tzero agency readme auto --apply-readme --with-badge` : Write tailored README.md with Verified by T-Zero badges.
+- `tzero agency fix --apply` : Apply AST-verified remediations (bare `except:` narrowing & smoke test scaffolding).
+- `tzero agency brag` : Generate personalized Verified badge & X/Reddit/HN share pack for any repository.
+- `tzero --tree .` : Generate 4-tier hierarchical AST context tree (-88% to -95% token reduction).
+- `tzero --benchmark` / `tzero --cost` : Run multi-model token savings & financial ROI report.
+- `tzero --guard` : Pre-commit zero-leak credential scanner & AST syntax barrier.
+
+## MCP Tools Reference (22 Canonical Tools)
+1. `build_project_context`
+2. `prune_code_snippet`
+3. `manage_architecture_rules`
+4. `enforce_architecture_rules`
+5. `generate_architecture_blueprint`
+6. `analyze_code_dependencies`
+7. `analyze_change_impact`
+8. `search_codebase`
+9. `audit_code_quality`
+10. `verify_security_guard`
+11. `estimate_token_cost`
+12. `query_memory_store`
+13. `manage_memory_store`
+14. `orchestrate_agent_swarm`
+15. `build_ast_snapshot`
+16. `heal_hallucinated_code`
+17. `prove_zero_hallucination`
+18. `transpile_model_bridge`
+19. `diagnose_and_heal_system`
+20. `generate_architectural_passport`
+21. `execute_codebase_workflow` (also routes `agency`, `agency_readme`, `agency_fix`, `agency_brag`, `agency_pr_review`, `agency_export`, `agency_catalog`, `hypervisor*`, `cow_merge`, `hypervisor_timeline`, `gravity_predict`)
+22. `search_tools`
+
+## Verification & Local-First Privacy
+- Verification Command: `python -m unittest discover tests -v`
+- Lint Check: `flake8 .`
+- Core AST pruning, Agency profiling, and BM25 search run offline with zero background telemetry (`PRIVACY.md`).

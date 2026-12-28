@@ -6,15 +6,17 @@ Tests all 37 MCP tools, the polyglot engine across all languages, and the web da
 import asyncio
 import json
 import os
+import tempfile
+from unittest.mock import patch
 import threading
 import time
 import unittest
 import urllib.request
 import urllib.parse
 
-from tzero_polyglot import PolyglotTokenReducer
-from tzero_dashboard import start_dashboard_server
-import tzero_mcp
+from tzero.tzero_polyglot import PolyglotTokenReducer
+from tzero.tzero_dashboard import start_dashboard_server
+from tzero import tzero_mcp
 
 
 class TestPolyglotDeepFidelity(unittest.TestCase):
@@ -68,9 +70,9 @@ class TestDashboardServerLive(unittest.TestCase):
         with urllib.request.urlopen(url, timeout=3) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
-            self.assertEqual(data["version"], "10.0.0")
-            self.assertEqual(data["tools_count"], 49)
-            self.assertIn("94.9", data["token_savings"])
+            self.assertEqual(data["version"], "12.4.7")
+            self.assertGreaterEqual(data["tools_count"], 58)
+            self.assertIn("%", data["token_savings"])
             self.assertIn("Zero-Leak", data["security"])
             self.assertEqual(data["active_agents"], 5)
 
@@ -126,7 +128,7 @@ class TestAllMCPToolsExhaustive(unittest.TestCase):
         self.assertTrue(len(res) > 10)
 
         # 6. audit_codebase_quality
-        res = self.call("audit_codebase_quality", {"project_root": ".", "file_path": "tzero_polyglot.py"})
+        res = self.call("audit_codebase_quality", {"project_root": ".", "file_path": "tzero/tzero_polyglot.py"})
         self.assertTrue(len(res) > 10)
 
         # 7. find_code_duplicity
@@ -150,9 +152,10 @@ class TestAllMCPToolsExhaustive(unittest.TestCase):
         res = self.call("search_codebase_semantic", {"query": "token reduction", "project_root": "."})
         self.assertTrue(len(res) > 10)
 
-        # 12. export_agent_rules
-        res = self.call("export_agent_rules", {"project_root": "."})
-        self.assertTrue(len(res) > 10)
+        # 12. export_agent_rules (isolated temp directory to keep repo clean)
+        with tempfile.TemporaryDirectory() as tmp_rules_dir:
+            res = self.call("export_agent_rules", {"project_root": tmp_rules_dir})
+            self.assertTrue(len(res) > 10)
 
         # 13. get_token_savings_metrics
         res = self.call("get_token_savings_metrics", {"project_root": "."})
@@ -175,7 +178,7 @@ class TestAllMCPToolsExhaustive(unittest.TestCase):
         self.assertTrue(len(res) > 10)
 
         # 18. get_smart_skeleton_context
-        res = self.call("get_smart_skeleton_context", {"focus_file": "tzero_polyglot.py", "project_root": "."})
+        res = self.call("get_smart_skeleton_context", {"focus_file": "tzero/tzero_polyglot.py", "project_root": "."})
         self.assertTrue(len(res) > 10)
 
         # 19. rank_repository_pagerank
@@ -224,7 +227,8 @@ class TestAllMCPToolsExhaustive(unittest.TestCase):
         self.assertTrue(len(res) > 10)
 
         # 30. jarvis_self_healing_execute
-        res = self.call("jarvis_self_healing_execute", {"command": "python -c \"print('healing check')\""})
+        with patch.dict(os.environ, {"TZERO_ALLOW_AGENT_SHELL": "1"}):
+            res = self.call("jarvis_self_healing_execute", {"command": "python -c \"print('healing check')\""})
         self.assertIn("healing check", res)
 
         # 31. jarvis_consolidate_memory

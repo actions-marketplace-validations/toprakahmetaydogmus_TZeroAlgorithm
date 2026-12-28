@@ -1,0 +1,7 @@
+[workspace]
+members = [
+    "crates/tzero_core",
+    "crates/tzero_jarvis_core",
+]
+resolver = "2"
+

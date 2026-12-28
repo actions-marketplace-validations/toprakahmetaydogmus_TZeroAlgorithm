@@ -1,7 +1,7 @@
-# 🤖 MASTER AGENT DIRECTIVE & ORCHESTRATION PROTOCOL
+# MASTER AGENT DIRECTIVE & ORCHESTRATION PROTOCOL
 ## Workspace: `TZeroAlgorithm`
 *Engine: Siber Akademi T-Zero Jarvis Autonomous Multi-Agent Orchestrator*
-*Version: 5.0.0 | Security Rating: 100% Zero-Leak Certified*
+*Version: 5.0.0 | See PRIVACY.md for network behavior and security limitations*
 
 ---
 
@@ -12,20 +12,20 @@ Your objective is to execute all coding, debugging, refactoring, and orchestrati
 ## 2. Technical Stack & Environment Matrix
 - **Primary Language:** `Python`
 - **Active Frameworks:** `None / Core`
-- **Build & Packaging:** `poetry/uv/flit, pip`
-- **Architectural Style:** `Autonomous CLI / Tool Architecture`
-- **Estimated Code Volume:** `399 files` (~`75287 lines of code`)
-- **T-Zero Context Budget:** `1202080 virtual tokens` (vs `10017335` raw tokens, **88.0% context reduction**)
+- **Build & Packaging:** `poetry/uv/flit, pip, cargo`
+- **Architectural Style:** `Monorepo Multi-Package Workspace`
+- **Estimated Code Volume:** `567 files` (~`93703 lines of code`)
+- **T-Zero Context Budget:** `1375444 virtual tokens` (vs `11462039` raw tokens, **88.0% context reduction**)
 
 ## 3. Operational Protocols & Verification Gates
 Before marking any assignment, feature, or bugfix as complete, you MUST execute the following verification pipeline:
 
 ```bash
 # 1. Run Workspace Static Quality & Lint Check
-flake8 .
+cargo clippy
 
 # 2. Run Comprehensive Automated Test Suite
-python -m unittest discover -s tests -p "test_*.py"
+cargo test
 ```
 
 If tests fail, activate the **T-Zero Self-Healing Execution Protocol**: diagnose the traceback, identify the exact failing AST node, apply surgical patches, and re-run until 100% green.
@@ -55,7 +55,7 @@ flowchart TD
 - **Inward-Only Dependencies:** Outer layers depend on inner layers; inner layers MUST NOT depend on outer layers.
 - **Zero Circular Imports:** Circular module imports are strictly prohibited.
 
-## 5. 100% Zero-Leak Security Policy
+## 5. Security Policy
 - **No Hardcoded Secrets:** Any API key or confidential token encountered must immediately be flagged and moved to environment variables.
 - **Local / Offline Safe:** Never transmit private repository source code to unverified external cloud endpoints without user consent.
 
