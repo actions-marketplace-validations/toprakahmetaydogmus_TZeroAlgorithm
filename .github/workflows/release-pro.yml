@@ -41,7 +41,7 @@ jobs:
         run: maturin build --release --features python --strip --out ../../dist/pro-wheels
 
       - name: Upload wheel artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tzero-pro-wheels-${{ matrix.os }}
           path: dist/pro-wheels/*.whl
@@ -106,7 +106,7 @@ jobs:
           echo '# tzero-pro (UNLICENSED)\nCommercial license required. Core `tzero-mcp` stays free (AGPL-3.0).' > dist/npm-pro/README.md
 
       - name: Upload npm-pro artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tzero-pro-npm
           path: dist/npm-pro/
