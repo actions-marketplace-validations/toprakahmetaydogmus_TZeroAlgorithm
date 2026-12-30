@@ -4703,7 +4703,7 @@ function initGitHubStars() {
 
 function initViralShare() {
   const repoUrl = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm";
-  const shareText = "T-Zero v12.4.7 Agency: 640 README blueprints, 32 skills, 24 deep AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
+  const shareText = "T-Zero v12.4.8 Agency: 640 README blueprints, 32 skills, 24 deep AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
 
   const btnX = document.getElementById("share-x");
   const btnReddit = document.getElementById("share-reddit");
@@ -4720,7 +4720,7 @@ function initViralShare() {
 
   if (btnReddit) {
     btnReddit.addEventListener("click", () => {
-      const title = "T-Zero v12.4.7: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
+      const title = "T-Zero v12.4.8: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
       const url = "https://reddit.com/submit?url=" + encodeURIComponent(repoUrl) + "&title=" + encodeURIComponent(title);
       window.open(url, "_blank", "width=800,height=600");
     });
@@ -4735,7 +4735,7 @@ function initViralShare() {
 
   if (btnHN) {
     btnHN.addEventListener("click", () => {
-      const t = "Show HN: T-Zero v12.4.7 – Local AST context pruning for LLMs with 88-95% token reduction";
+      const t = "Show HN: T-Zero v12.4.8 – Local AST context pruning for LLMs with 88-95% token reduction";
       const url = "https://news.ycombinator.com/submitlink?u=" + encodeURIComponent(repoUrl) + "&t=" + encodeURIComponent(t);
       window.open(url, "_blank", "width=700,height=500");
     });
@@ -4768,7 +4768,7 @@ function initLatestRelease() {
 
   function renderRelease(data) {
     if (!data) return;
-    const tagName = data.tag_name || "v12.4.7";
+    const tagName = data.tag_name || "v12.4.8";
     if (releaseTagEl) releaseTagEl.textContent = tagName;
     
     if (releaseDateEl && data.published_at) {
@@ -4810,11 +4810,31 @@ function initLatestRelease() {
       }
     });
 
-    // Dynamically populate release body summary
+    // Dynamically populate release body summary (strip HTML comments & safely render Markdown)
     if (releaseBodyEl) {
       if (data.body && typeof data.body === "string" && data.body.trim()) {
-        const cleanBody = data.body.trim();
-        releaseBodyEl.textContent = cleanBody.length > 250 ? cleanBody.slice(0, 250) + "..." : cleanBody;
+        const stripped = data.body
+          .replace(/<!--[\s\S]*?-->/g, "")
+          .replace(/\r\n/g, "\n")
+          .trim();
+        const snippet = stripped.length > 900 ? stripped.slice(0, 900) + "..." : stripped;
+        const lines = snippet.split("\n").map((line) => {
+          const t = line.trim();
+          if (!t) return "";
+          if (/^-{3,}$/.test(t)) return `<hr class="tz-rel-hr">`;
+          const escaped = escapeHtml(t)
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/`([^`]+)`/g, "<code>$1</code>")
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          if (/^#{1,4}\s+/.test(t)) {
+            return `<div class="tz-rel-h">${escaped.replace(/^#{1,4}\s+/, "")}</div>`;
+          }
+          if (/^[-*]\s+/.test(t)) {
+            return `<div class="tz-rel-li">&bull; ${escaped.replace(/^[-*]\s+/, "")}</div>`;
+          }
+          return `<div class="tz-rel-p">${escaped}</div>`;
+        }).filter(Boolean);
+        releaseBodyEl.innerHTML = lines.join("");
       } else if (!releaseBodyEl.textContent.trim()) {
         releaseBodyEl.textContent = "T-Zero Release: Rust Swarm Hypervisor Pro, 640-Blueprint Agency Studio, Arity Firewall, 3-Way CoW Merge & Windows Setup EXE.";
       }
@@ -4839,7 +4859,7 @@ function initLatestRelease() {
   } else {
     // Default fallback baseline
     renderRelease({
-      tag_name: "v12.4.7",
+      tag_name: "v12.4.8",
       published_at: "2026-12-04T00:00:00Z",
       assets: new Array(26),
       body: "T-Zero Release: Rust Swarm Hypervisor Pro (Bloom+Gravity, Arity Firewall, 3-Way CoW AST, VRAM Scheduler), 640-Blueprint Agency & Windows Setup EXE.",
@@ -4894,7 +4914,7 @@ function openSupportModal(downloadName = null) {
     if (titleEl) titleEl.textContent = "Thank You for Downloading T-Zero!";
     if (descEl) descEl.innerHTML = `Your download of <strong>${safeName}</strong> has started. T-Zero is 100% free, offline, and zero-leak. Help us keep it alive and free for everyone!`;
   } else {
-    if (itemEl) itemEl.textContent = "T-Zero v12.4.7";
+    if (itemEl) itemEl.textContent = "T-Zero v12.4.8";
     if (titleEl) titleEl.textContent = "Support Open Source & Keep T-Zero Free";
     if (descEl) descEl.innerHTML = "T-Zero is completely free, local-first, and zero-leak. You can support continuous development and cloud benchmark infrastructure with crypto donations or a GitHub star!";
   }
@@ -4995,7 +5015,7 @@ function initHeroInstallSwitcher() {
     pip: "pip install tzero-mcp && tzero agency",
     npx: "npx -y tzero-mcp",
     agency: "tzero agency readme auto --apply-readme --with-badge",
-    setup: "TZero-v12.4.7-Setup.exe  # Native Windows Setup Installer"
+    setup: "TZero-v12.4.8-Setup.exe  # Native Windows Setup Installer"
   };
 
   tabs.forEach((tab) => {
